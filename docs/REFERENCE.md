@@ -1,6 +1,8 @@
 # SmartMotion Reference
 
-Полный API, опции, форматы данных, troubleshooting, математика.
+🌐 **English** · [Русский](REFERENCE.ru.md)
+
+Full API, options, data formats, troubleshooting, math.
 
 ---
 
@@ -8,23 +10,23 @@
 
 ### `SmartMotion.new(adornee, animation, settings) → Player`
 
-Создаёт инстанс плеера для анимации.
+Creates a player instance for an animation.
 
-**Параметры**:
-- `adornee: Instance` — обычно `Model` персонажа (с `Humanoid` внутри).
-  Может быть и `BasePart` или `Model` без Humanoid (используется
-  `AnimationController`).
-- `animation: Animation | string` — `Animation` инстанс или строка
+**Parameters**:
+- `adornee: Instance` — usually the character `Model` (with a `Humanoid` inside).
+  Can also be a `BasePart` or a `Model` without a Humanoid (an `AnimationController`
+  is used).
+- `animation: Animation | string` — an `Animation` instance or a string
   `"rbxassetid://..."`.
-- `settings: Settings?` — таблица опций (см. ниже).
+- `settings: Settings?` — the options table (see below).
 
-**Возвращает**: объект Player с методами `:Play()`, `:Stop()`, `:Pause()`,
-`:Resume()`, `:Destroy()`, `:AdjustSpeed()`, событие `.Finished`.
+**Returns**: a Player object with methods `:Play()`, `:Stop()`, `:Pause()`,
+`:Resume()`, `:Destroy()`, `:AdjustSpeed()`, and the `.Finished` event.
 
 ### `SmartMotion.preload(animation)`
 
-Заранее подгрузить **markers + bone pose data** в кэш. Использовать при
-инициализации чтобы первый `:Play()` не лагнул.
+Preloads **markers + bone pose data** into the cache. Use it at init so the first
+`:Play()` doesn't lag.
 
 ```lua
 SmartMotion.preload("rbxassetid://...")
@@ -32,23 +34,23 @@ SmartMotion.preload("rbxassetid://...")
 
 ### `SmartMotion.hasRootMotion(animation) → boolean`
 
-Проверяет есть ли в анимации запеченные SM маркеры.
+Checks whether the animation has baked SM markers.
 
-### `Player.loadMarkers(animationId)` (internal но public)
+### `Player.loadMarkers(animationId)` (internal but public)
 
-Грузит markers в кэш. `SmartMotion.preload` это уже вызывает.
+Loads markers into the cache. `SmartMotion.preload` already calls this.
 
-### `Player.loadBoneData(animationId)` (internal но public)
+### `Player.loadBoneData(animationId)` (internal but public)
 
-Грузит pose data для всех bones в кэш. `SmartMotion.preload` это уже вызывает.
+Loads pose data for all bones into the cache. `SmartMotion.preload` already calls this.
 
 ### `Player.getRootBoneEndDelta(animationId, boneName?) → CFrame`
 
-Возвращает CFrame дельта корневой кости между первым и последним keyframe.
-Используется когда нужно знать "куда финально должно прибыть HRP" — например
-для снапа на target после Finished.
+Returns the CFrame delta of the root bone between the first and last keyframe. Used
+when you need to know "where the HRP should finally arrive" — e.g. to snap onto a
+target after Finished.
 
-`boneName` default `"mixamorig:Hips"`.
+`boneName` defaults to `"mixamorig:Hips"`.
 
 ---
 
@@ -64,95 +66,95 @@ SmartMotion.new(npc, animId, {
 
 ### `Mode: "Auto" | "InPlace" | "RootMotion" | "BoneDrive"`
 
-| Значение | Что делает |
+| Value | What it does |
 |---|---|
-| `"Auto"` | Если есть SM маркеры → `RootMotion`. Иначе → `InPlace`. |
-| `"InPlace"` | Только запускает AnimationTrack. Полагается на работающий animator (не подходит для скинд-меш). |
-| `"RootMotion"` | Двигает HRP по запеченным маркерам. Не трогает bones. |
-| `"BoneDrive"` | Не запускает Track. Сам читает pose data и каждый кадр выставляет `Bone.Transform`. |
+| `"Auto"` | If SM markers exist → `RootMotion`. Otherwise → `InPlace`. |
+| `"InPlace"` | Just plays the AnimationTrack. Relies on a working animator (not suitable for skinned mesh). |
+| `"RootMotion"` | Moves the HRP along the baked markers. Doesn't touch bones. |
+| `"BoneDrive"` | Doesn't play the Track. Reads pose data itself and sets `Bone.Transform` every frame. |
 
-**Стандартный setup для Mixamo скинд-меш**:
+**Standard setup for a Mixamo skinned mesh**:
 - Server-side: `RootMotion`
-- Client-side: `BoneDrive` с `RootBone = "mixamorig:Hips"`
+- Client-side: `BoneDrive` with `RootBone = "mixamorig:Hips"`
 
 ### `RotationMode: "PerFrame" | "Smooth" | "None"`
 
-Управляет как HRP получает rotation из маркеров (только в `RootMotion` mode).
+Controls how the HRP gets rotation from the markers (only in `RootMotion` mode).
 
-| Значение | Когда использовать |
+| Value | When to use |
 |---|---|
-| `"PerFrame"` | Каждый кадр HRP крутится по pose rotation. **Не рекомендуется** для Mixamo — bones уже крутят корпус, получите double-spin. |
-| `"Smooth"` | Только финальный orientation drift, размазанный линейно. Полезно для walk с поворотом. |
-| `"None"` | HRP не крутится. **Default для Mixamo** — bones сами рисуют все повороты через rotation у Hips. |
+| `"PerFrame"` | Every frame the HRP rotates per the pose rotation. **Not recommended** for Mixamo — bones already rotate the torso, you'll get double-spin. |
+| `"Smooth"` | Only the final orientation drift, spread linearly. Useful for a walk with a turn. |
+| `"None"` | The HRP doesn't rotate. **Default for Mixamo** — bones draw all the turns via Hips rotation. |
 
 ### `RootBone: string?` (BoneDrive only)
 
-Имя кости чей **translation** обрабатывается через HRP RootMotion (не через
-BoneDrive). Только **rotation** этой кости применяется в BoneDrive.
+The name of the bone whose **translation** is handled by HRP RootMotion (not by
+BoneDrive). Only that bone's **rotation** is applied in BoneDrive.
 
-| Значение | Поведение |
+| Value | Behavior |
 |---|---|
 | `nil` (default) | `"mixamorig:Hips"` |
-| `"mixamorig:Hips"` | Стандарт для Mixamo. Skip translation, keep rotation. |
-| `""` (пустая) | Драйв ВСЕ bones полностью (включая Hips translation). Используй для in-place mode когда HRP не двигается. |
-| `"Hips"` / `"Root"` / etc. | Для не-Mixamo ригов. |
+| `"mixamorig:Hips"` | Standard for Mixamo. Skip translation, keep rotation. |
+| `""` (empty) | Drive ALL bones fully (including Hips translation). Use for in-place mode when the HRP doesn't move. |
+| `"Hips"` / `"Root"` / etc. | For non-Mixamo rigs. |
 
 ### `AnchorRoot: boolean`
 
-Анкорит HRP перед motion loop, восстанавливает после.
+Anchors the HRP before the motion loop, restores it after.
 
-**Обязательно для NPC** (server-side) — anchored CFrame writes реплицируются
-клиентам нормально, без network ownership конфликтов.
+**Required for NPCs** (server-side) — anchored CFrame writes replicate to clients
+normally, without network ownership conflicts.
 
-Для player character: не нужно (player owns свой HRP).
+For a player character: not needed (the player owns their HRP).
 
 ### `LockY: boolean`
 
-Зануляет вертикальный компонент HRP delta каждый кадр. Использовать для:
-- Locomotion (walk/run) где character идёт по полу
-- Dance со step'ами
+Zeroes the vertical component of the HRP delta every frame. Use for:
+- Locomotion (walk/run) where the character moves along the floor
+- Dance with steps
 
-**Не использовать**: прыжки, climb со взлётом — нужна вертикаль.
+**Don't use** for jumps or climbing with lift — you need the vertical.
 
 ### `DisableMovement: boolean`
 
-Ставит `Humanoid.WalkSpeed = 0` на время анимации. Восстанавливает после.
-Полезно чтобы стандартный walk не конкурировал с root motion.
+Sets `Humanoid.WalkSpeed = 0` for the duration of the animation. Restores it after.
+Useful so the default walk doesn't compete with the root motion.
 
 ### `Power: number` (default `1`)
 
-Множитель на позиционную delta. `2` = в 2 раза дальше. `0.5` = в 2 раза ближе.
+A multiplier on the positional delta. `2` = twice as far. `0.5` = half as far.
 
 ### `YOffset: number` (default `0`)
 
-Доп смещение по Y. Можно использовать чтобы поднять character во время анимации.
+An extra Y offset. Can be used to lift the character during the animation.
 
 ### `Looped: boolean?`
 
-Override animation's Looped flag. Если nil — использует то что в анимации.
+Overrides the animation's Looped flag. If nil — uses whatever is in the animation.
 
 ### `FadeIn: number` (default `0.1`)
 ### `FadeOut: number` (default `0.1`)
 
-Времена fade для AnimationTrack (не влияет на BoneDrive).
+Fade times for the AnimationTrack (don't affect BoneDrive).
 
 ### `Priority: Enum.AnimationPriority?`
 
-Priority для AnimationTrack. Использовать `Action4` для самых важных.
-Не влияет на BoneDrive.
+Priority for the AnimationTrack. Use `Action4` for the most important ones.
+Doesn't affect BoneDrive.
 
 ### `UpdateStep: "Heartbeat" | "RenderStepped" | "Stepped"` (default `Heartbeat`)
 
-Какой RunService event использовать для motion loop. `Heartbeat` норма.
-`RenderStepped` для визуально-критичных эффектов (плавнее, но дороже).
+Which RunService event to use for the motion loop. `Heartbeat` is the norm.
+`RenderStepped` for visually critical effects (smoother, but more expensive).
 
 ### `UseRotation: boolean?` (legacy)
 
-`false` = эквивалент `RotationMode = "None"`. Лучше использовать `RotationMode`.
+`false` = equivalent to `RotationMode = "None"`. Prefer `RotationMode`.
 
 ### `RotationScale: number?` (default `1`)
 
-Множитель на rotation magnitude. `0.5` = пол-ротации. `0` = no rotation.
+A multiplier on the rotation magnitude. `0.5` = half rotation. `0` = no rotation.
 
 ---
 
@@ -160,29 +162,29 @@ Priority для AnimationTrack. Использовать `Action4` для сам
 
 ### `:Play(speed: number?, yield: boolean?)`
 
-Запускает анимацию.
-- `speed` — множитель скорости (default 1).
-- `yield` — если true, метод блокируется до конца анимации.
+Starts the animation.
+- `speed` — speed multiplier (default 1).
+- `yield` — if true, the method blocks until the animation finishes.
 
 ### `:Stop(fadeOut: number?)`
 
-Останавливает. `fadeOut` — переопределяет `FadeOut`.
+Stops it. `fadeOut` overrides `FadeOut`.
 
 ### `:Pause()` / `:Resume()`
 
-Через `Track:AdjustSpeed(0)` / `AdjustSpeed(1)`.
+Via `Track:AdjustSpeed(0)` / `AdjustSpeed(1)`.
 
 ### `:AdjustSpeed(speed: number)`
 
-Меняет скорость на лету.
+Changes the speed on the fly.
 
 ### `:Destroy()`
 
-Останавливает, дисконнектит все события, освобождает ресурсы.
+Stops, disconnects all events, frees resources.
 
 ### `.Finished: RBXScriptSignal`
 
-Файрится когда трек закончился (или BoneDrive дошёл до конца длительности).
+Fires when the track ends (or BoneDrive reaches the end of its duration).
 
 ### `.IsPlaying: boolean`
 ### `.HasRootMotion: boolean`
@@ -190,27 +192,27 @@ Priority для AnimationTrack. Использовать `Action4` для сам
 ### `.Markers: { RawMarker }`
 ### `.Rig: RigAdapter.Handle`
 
-Состояние/ссылки для прямого доступа.
+State/references for direct access.
 
 ---
 
 ## Marker format
 
-Запеченные маркеры это `Keyframe` инстансы с именами `SM;<csv>`:
+Baked markers are `Keyframe` instances named `SM;<csv>`:
 
-| Длина CSV | Формат | Описание |
+| CSV length | Format | Description |
 |---|---|---|
-| 3 | `px,py,pz` | Только позиция |
-| 4 | `px,py,pz, yawDeg` | Позиция + yaw |
-| 6 | `px,py,pz, pitchDeg,yawDeg,rollDeg` | Позиция + Euler XYZ (legacy, gimbal lock) |
-| 7 | `px,py,pz, axisX,axisY,axisZ, angleDeg` | Позиция + axis-angle (default) |
-| 12 | `px,py,pz, m11..m33` | Позиция + полная матрица (lossless) |
+| 3 | `px,py,pz` | Position only |
+| 4 | `px,py,pz, yawDeg` | Position + yaw |
+| 6 | `px,py,pz, pitchDeg,yawDeg,rollDeg` | Position + Euler XYZ (legacy, gimbal lock) |
+| 7 | `px,py,pz, axisX,axisY,axisZ, angleDeg` | Position + axis-angle (default) |
+| 12 | `px,py,pz, m11..m33` | Position + full matrix (lossless) |
 
-Плагин пишет формат 7 (axis-angle). MarkerCodec умеет декодировать все 5.
+The plugin writes format 7 (axis-angle). MarkerCodec can decode all 5.
 
 ---
 
-## Несколько NPC и анимаций
+## Multiple NPCs and animations
 
 ```lua
 -- ServerScriptService.SmartMotionRunner
@@ -277,7 +279,7 @@ RemoteEvent.OnClientEvent:Connect(function(action, npcName, animId)
     end
 end)
 
--- Триггеры:
+-- Triggers:
 SomePrompt.Triggered:Connect(function()
     RemoteEvent:FireServer("start", "observer", "dance")
 end)
@@ -287,16 +289,17 @@ end)
 
 ## Warmup pattern
 
-Roblox engine при первом Play на риге выполняет много "впервые":
-- `animator:LoadAnimation(anim)` загружает asset
-- Bone instance lookups (54 `FindFirstChild` для скинд-меша)
-- Skinned mesh skinning state init
-- Heartbeat callback overhead на новых connections
-- physics state на anchor
+On the first Play on a rig the Roblox engine does a lot "for the first time":
+- `animator:LoadAnimation(anim)` loads the asset
+- Bone instance lookups (54 `FindFirstChild` calls for a skinned mesh)
+- Skinned-mesh skinning state init
+- Heartbeat callback overhead on new connections
+- physics state on anchoring
 
-Эти overhead'ы суммарно ms — заметны как "странность" / jitter в первом Play.
+Together these overheads add up to milliseconds — noticeable as "weirdness" / jitter
+on the first Play.
 
-**Решение**: невидимый warmup при инициализации.
+**Solution**: an invisible warmup at init.
 
 ### Server warmup (invisible)
 
@@ -304,7 +307,7 @@ Roblox engine при первом Play на риге выполняет мног
 SmartMotion.preload(animId)
 
 do
-    -- InPlace mode не двигает HRP визуально, но загружает animator track в кэш
+    -- InPlace mode doesn't move the HRP visually, but loads the animator track into cache
     local warmup = SmartMotion.new(npc, animId, { Mode = "InPlace" })
     warmup:Play()
     task.wait(0.05)
@@ -320,177 +323,176 @@ SmartMotion.preload(animId)
 task.spawn(function()
     repeat task.wait() until npc:FindFirstChild("HumanoidRootPart")
     local hrp = npc.HumanoidRootPart
-    hrp.LocalTransparencyModifier = 1  -- скрыть только локально, не реплицируется
+    hrp.LocalTransparencyModifier = 1  -- hide only locally, doesn't replicate
 
     local warmup = SmartMotion.new(npc, animId, {
         Mode = "BoneDrive", RootBone = "",
     })
     warmup:Play()
-    task.wait(0.1)  -- ~6 frames warmup
+    task.wait(0.1)  -- ~6 frames of warmup
     warmup:Destroy()
 
-    hrp.LocalTransparencyModifier = 0  -- восстановить видимость
+    hrp.LocalTransparencyModifier = 0  -- restore visibility
 end)
 ```
 
-После warmup character виден в T-pose. Первый user-triggered Play
-использует уже горячие кэши.
+After the warmup the character is visible in a T-pose. The first user-triggered Play
+uses already-hot caches.
 
 ---
 
 ## Troubleshooting
 
-### Character стоит на месте, не двигается
+### The character stands still, doesn't move
 
-**Проверь**:
-- Server-side SmartMotion запускается? В Output `[Server] FULL mode...`?
-- `AnchorRoot = true` в settings? Без него server не сможет перетереть client physics.
-- `Mode = "RootMotion"` или `"Auto"` (не `"InPlace"`)?
-- В анимации есть SM маркеры? Запускай через плагин **Diagnose**.
+**Check**:
+- Is server-side SmartMotion starting? Is `[Server] FULL mode...` in the Output?
+- Is `AnchorRoot = true` in the settings? Without it the server can't override client physics.
+- Is `Mode = "RootMotion"` or `"Auto"` (not `"InPlace"`)?
+- Does the animation have SM markers? Run **Diagnose** in the plugin.
 
-### Character двигается но в T-pose
+### The character moves but is in a T-pose
 
-Client не запустил BoneDrive.
+The client didn't start BoneDrive.
 
-**Проверь**:
-- Это **LocalScript** в `StarterPlayerScripts`, не Script?
-- RemoteEvent зафайрил `"start"` с сервера?
-- `Mode = "BoneDrive"` в клиентских settings?
+**Check**:
+- Is it a **LocalScript** in `StarterPlayerScripts`, not a Script?
+- Did the RemoteEvent fire `"start"` from the server?
+- Is `Mode = "BoneDrive"` in the client settings?
 
-### Body визуально в 2 раза больше двигается чем должен (DOUBLE)
+### The body visually moves twice as far as it should (DOUBLE)
 
-`RootBone` не выставлен в BoneDrive, и одновременно server делает RootMotion.
+`RootBone` isn't set in BoneDrive, while the server is also doing RootMotion.
 
-**Решение**: в client settings `RootBone = "mixamorig:Hips"` для full mode.
-Это скипает Hips translation в BoneDrive — HRP RootMotion handles это.
+**Fix**: in the client settings set `RootBone = "mixamorig:Hips"` for full mode.
+This skips the Hips translation in BoneDrive — HRP RootMotion handles it.
 
-### Body не делает 180/360 поворотов в dance
+### The body doesn't do 180/360 turns in a dance
 
-`RootBone = ""` для inplace mode → драйв все bones. Если для full mode body
-не крутится — проверь что `RootBone = "mixamorig:Hips"` (не `""` и не nil).
-SmartMotion сам применяет rotation для root bone, translation skip'ится.
+`RootBone = ""` for in-place mode → drive all bones. If the body doesn't rotate in
+full mode — check that `RootBone = "mixamorig:Hips"` (not `""` and not nil).
+SmartMotion applies rotation for the root bone itself; translation is skipped.
 
-### Первый Play "странный" / jittery, последующие точные
+### The first Play is "weird" / jittery, later ones are exact
 
-Warmup не сделан или не сработал.
+The warmup wasn't done or didn't work.
 
-**Проверь**:
-- На server **И** client есть warmup код после `SmartMotion.preload(animId)`?
-- Server warmup — `Mode = "InPlace"` (не RootMotion, чтобы HRP не двигался)
-- Client warmup — `LocalTransparencyModifier = 1` перед warmup, восстановить после
+**Check**:
+- Is there warmup code after `SmartMotion.preload(animId)` on **both** server and client?
+- Server warmup — `Mode = "InPlace"` (not RootMotion, so the HRP doesn't move)
+- Client warmup — `LocalTransparencyModifier = 1` before the warmup, restore after
 
-### Character всплывает вверх с каждой анимацией
+### The character floats upward with each animation
 
-Y компонент HRP delta накапливается.
+The Y component of the HRP delta accumulates.
 
-**Решение**: `LockY = true` в **server** settings. Зануляет Y на лету.
+**Fix**: `LockY = true` in the **server** settings. Zeroes Y on the fly.
 
-### Character крутится "пропеллером" / случайно
+### The character spins like a "propeller" / randomly
 
-HRP получает rotation которое уже handles bones.
+The HRP gets rotation that the bones already handle.
 
-**Решение**: `RotationMode = "None"` в **server** settings. Bones делают все
-повороты, HRP не дублирует.
+**Fix**: `RotationMode = "None"` in the **server** settings. Bones do all the turns,
+the HRP doesn't duplicate them.
 
-### Стопы по воздуху при ходьбе
+### Feet in the air while walking
 
-Hips bone bobbing применяется к HRP → HRP подпрыгивает → ноги в воздухе.
+The Hips bone bobbing is applied to the HRP → the HRP bounces → feet in the air.
 
-**Решение**: `LockY = true`.
+**Fix**: `LockY = true`.
 
-### Прыжок не лифтит character
+### A jump doesn't lift the character
 
-`LockY = true` блокирует вертикальное движение.
+`LockY = true` blocks vertical motion.
 
-**Решение**: для прыжков `LockY = false`.
+**Fix**: for jumps use `LockY = false`.
 
-### Анимация дрейфит с каждым циклом (loop)
+### The animation drifts with each loop
 
-Net displacement между первым и последним кадром не нулевой.
+The net displacement between the first and last frame is non-zero.
 
-**Решение**: при бейке включи ✅ **Close loop**.
+**Fix**: enable ✅ **Close loop** when baking.
 
-### Несколько игроков видят разные анимации
+### Different players see different animations
 
-BoneDrive должен работать на каждом клиенте.
+BoneDrive must run on every client.
 
-**Проверь**:
-- BoneDrive в LocalScript (`StarterPlayer.StarterPlayerScripts`)
-- `RemoteEvent:FireAllClients()` (не `FireClient` для одного)
+**Check**:
+- BoneDrive in a LocalScript (`StarterPlayer.StarterPlayerScripts`)
+- `RemoteEvent:FireAllClients()` (not `FireClient` for a single player)
 
-### Bone не найден (`bone: nil` в Output плагина)
+### Bone not found (`bone: nil` in the plugin Output)
 
-**Проверь**:
-- Имя кости правильное? Mixamo обычно с `mixamorig:` префиксом.
-- Используй **Diagnose** в плагине — покажет какие кости есть.
-- Оставь поле **Target bone** пустым — auto-detect.
+**Check**:
+- Is the bone name correct? Mixamo usually has the `mixamorig:` prefix.
+- Use **Diagnose** in the plugin — it shows which bones exist.
+- Leave the **Target bone** field empty — auto-detect.
 
-### Climb / прыжок: collision не на блоке
+### Climb / jump: collision isn't on the block
 
-Bone делает Y движение, HRP едет за ним по бейку — но точная высота
-зависит от того насколько pose Y совпадает с block height.
+The bone does the Y motion, the HRP follows it per the bake — but the exact height
+depends on how well the pose's Y matches the block height.
 
-**Опции**:
-- Подкрутить `Power` (например `0.8`) для приближения
-- В Finished snap HRP на нужную позицию вручную
-- Использовать `Player.getRootBoneEndDelta(animId)` чтобы знать куда HRP прибудет
-
----
-
-## Известные ограничения
-
-1. **Animator не работает на скинд-меш Mixamo ригах** в текущей версии Roblox.
-   BoneDrive решает.
-
-2. **Bone.Transform не реплицируется**. BoneDrive должен быть в LocalScript.
-
-3. **Roblox bone hierarchy `Bone.WorldCFrame` не отражает Transform каскад** —
-   `Spine.WorldCFrame` показывает rest pose даже когда `Hips.Transform`
-   повёрнут. **Визуально** работает (skinning render'ит правильно), но если
-   читаете `Bone.WorldCFrame` для другой логики — получите stale значения.
-
-4. **`Slerp` interpolation в `CFrame:Lerp`** всегда takes shortest path. Для
-   анимаций с rotation > 180° между двумя соседними маркерами интерполяция
-   пойдёт не туда. **Решение**: увеличить **Resample Hz** в плагине (60-120).
-
-5. **Bake не учитывает bone hierarchy** — только pose data одной кости.
-   Для деривации rotation составной (из нескольких bones по цепочке) — bake
-   даёт приближение.
-
-6. **Collision в T-pose**: коллизия HRP MeshPart основана на rest pose, не
-   обновляется при animation. Capsule всегда той же формы что T-pose.
+**Options**:
+- Tweak `Power` (e.g. `0.8`) to get closer
+- Snap the HRP to the desired position manually in Finished
+- Use `Player.getRootBoneEndDelta(animId)` to know where the HRP will arrive
 
 ---
 
-## Глубокая математика
+## Known limitations
 
-### Почему "HRP translation + BoneDrive skip Hips translation" корректно
+1. **The Animator doesn't work on skinned-mesh Mixamo rigs** in the current Roblox
+   version. BoneDrive solves it.
 
-В Animation Editor preview HRP at world identity:
+2. **Bone.Transform doesn't replicate**. BoneDrive must be in a LocalScript.
+
+3. **Roblox's `Bone.WorldCFrame` doesn't reflect the Transform cascade** —
+   `Spine.WorldCFrame` shows the rest pose even when `Hips.Transform` is rotated.
+   It works **visually** (skinning renders correctly), but if you read
+   `Bone.WorldCFrame` for other logic — you get stale values.
+
+4. **`Slerp` interpolation in `CFrame:Lerp`** always takes the shortest path. For
+   animations with rotation > 180° between two adjacent markers, interpolation goes
+   the wrong way. **Fix**: increase **Resample Hz** in the plugin (60–120).
+
+5. **The bake ignores bone hierarchy** — only single-bone pose data. For deriving a
+   composite rotation (across several bones in a chain) the bake is an approximation.
+
+6. **Collision in T-pose**: the HRP MeshPart collision is based on the rest pose and
+   isn't updated during animation. The capsule always has the same T-pose shape.
+
+---
+
+## Deep math
+
+### Why "HRP translation + BoneDrive skipping Hips translation" is correct
+
+In the Animation Editor preview, with the HRP at world identity:
 ```
 Hips world = HRP * Hips_rest * pose_full
            = identity * Hips_rest * pose_full
            = Hips_rest * pose_full
 ```
 
-В Runtime с Option A:
+At runtime with Option A:
 ```
 Hips world = HRP_moved * Hips_rest * pose_rotation_only
            = (identity * pose_translation) * Hips_rest * pose_rotation_only
            = pose_translation * Hips_rest * pose_rotation_only
 
-Если разложить pose_full = pose_translation * pose_rotation:
+If we decompose pose_full = pose_translation * pose_rotation:
 Anim Editor Hips world = Hips_rest * pose_translation * pose_rotation
 Runtime A Hips world   = pose_translation * Hips_rest * pose_rotation_only
 ```
 
-Для упрощения предположим Hips_rest коммутирует с pose_translation
-(в основном так — translation matrix * rotation matrix не зависит от порядка
-для pure translation). Тогда они равны.
+For simplicity assume `Hips_rest` commutes with `pose_translation` (mostly true — a
+translation matrix * rotation matrix is order-independent for a pure translation).
+Then they're equal.
 
-В практике для Mixamo skin это работает идеально.
+In practice, for a Mixamo skin this works perfectly.
 
-### Bone-level композиция в BoneDrive
+### Bone-level composition in BoneDrive
 
 ```lua
 function applyAt(t)
@@ -504,8 +506,8 @@ function applyAt(t)
 end
 ```
 
-`pose - pose.Position` это CFrame trick: вычитает translation, оставляет
-rotation. Результат = pure rotation CFrame.
+`pose - pose.Position` is a CFrame trick: subtracts the translation, keeps the
+rotation. The result = a pure rotation CFrame.
 
 ### HRP motion loop
 
@@ -529,6 +531,7 @@ function _startMotionLoop()
 end
 ```
 
-`baselineCF * offsetAt(t)` композирует delta поверх стартовой позы. На
-повторяющихся loop'ах baseline накапливается чтобы анимация продолжалась
-с того места где закончилась (для walk-like анимаций).
+`baselineCF * offsetAt(t)` composes the delta on top of the starting pose. On
+repeating loops the baseline accumulates so the animation continues from where it
+ended (for walk-like animations).
+```

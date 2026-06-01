@@ -1,52 +1,54 @@
-# SmartMotion Workflow — добавление новой анимации
+# SmartMotion Workflow — adding a new animation
 
-Полный пошаговый гайд от получения FBX до работающего NPC в игре.
+🌐 **English** · [Русский](WORKFLOW.ru.md)
+
+A complete step-by-step guide from getting an FBX to a working NPC in-game.
 
 ---
 
-## Шаг 0. Решить какой тип анимации
+## Step 0. Decide the animation type
 
-| Тип | Примеры | HRP motion? | Bake? |
+| Type | Examples | HRP motion? | Bake? |
 |---|---|---|---|
-| **In-place** | idle, emote, dance на месте | ❌ | ❌ |
-| **In-place с body twist** | сальто на месте, стойка на руках, breakdance | ❌ | ❌ |
+| **In-place** | idle, emote, dance in place | ❌ | ❌ |
+| **In-place with body twist** | flip in place, handstand, breakdance | ❌ | ❌ |
 | **Direction locomotion** | walk forward, run, dash | ✅ | ✅ |
-| **Dance с шагами по сцене** | dance с реальным перемещением | ✅ | ✅ |
-| **Vertical motion** | прыжок, climb, скачок на платформу | ✅ | ✅ |
-| **Complex turn + move** | поворот на 180° + шаг | ✅ | ✅ |
+| **Dance with steps across the scene** | dance with real translation | ✅ | ✅ |
+| **Vertical motion** | jump, climb, hop onto a platform | ✅ | ✅ |
+| **Complex turn + move** | 180° turn + step | ✅ | ✅ |
 
-**Если "in-place"** — пропусти Шаг 3 (бейк не нужен).
-
----
-
-## Шаг 1. Получить анимацию в Roblox
-
-### Вариант A. Mixamo
-
-1. Скачай FBX с [mixamo.com](https://mixamo.com).
-2. В Studio открой **Mixamo Animation Importer** plugin.
-3. Импорт FBX, выбери Target Skeleton.
-4. Publish → получишь `rbxassetid://YOUR_ID`.
-
-### Вариант B. Animation Editor
-
-1. Открой **Animation Editor** в Studio.
-2. Выбери rig.
-3. Создай или отредактируй анимацию.
-4. **File → Publish to Roblox** → получишь AssetId.
-
-### Вариант C. Готовый AssetId
-
-Для in-place анимаций этого хватает. Для root motion нужен `KeyframeSequence`
-в Workspace (Шаг 2).
+**If it's "in-place"** — skip Step 3 (no bake needed).
 
 ---
 
-## Шаг 2. Получить KeyframeSequence в Workspace
+## Step 1. Get the animation into Roblox
 
-Только для анимаций с бейком.
+### Option A. Mixamo
 
-**Command Bar** в Studio:
+1. Download the FBX from [mixamo.com](https://mixamo.com).
+2. In Studio open the **Mixamo Animation Importer** plugin.
+3. Import the FBX, pick the Target Skeleton.
+4. Publish → you get `rbxassetid://YOUR_ID`.
+
+### Option B. Animation Editor
+
+1. Open the **Animation Editor** in Studio.
+2. Select the rig.
+3. Create or edit the animation.
+4. **File → Publish to Roblox** → you get an AssetId.
+
+### Option C. An existing AssetId
+
+For in-place animations this is enough. For root motion you need a `KeyframeSequence`
+in the Workspace (Step 2).
+
+---
+
+## Step 2. Get the KeyframeSequence into the Workspace
+
+Only for animations that need baking.
+
+**Command Bar** in Studio:
 ```lua
 local seq = game:GetService("KeyframeSequenceProvider")
     :GetKeyframeSequenceAsync("rbxassetid://YOUR_ID")
@@ -55,35 +57,34 @@ seq.Parent = workspace
 
 ---
 
-## Шаг 3. Запечь маркеры (только если нужен HRP motion)
+## Step 3 — Bake the markers (only if you need HRP motion)
 
-### 3.1 Открыть плагин
+### 3.1 Open the plugin
 
 Toolbar → **SmartMotion** → **SmartMotion Baker**.
 
-### 3.2 Выделить KeyframeSequence
+### 3.2 Select the KeyframeSequence
 
-В Explorer кликни на `KeyframeSequence`.
+In the Explorer click the `KeyframeSequence`.
 
-### 3.3 Настроить опции
+### 3.3 Configure the options
 
-| Опция | Что | Когда менять |
+| Option | What | When to change |
 |---|---|---|
-| **Target bone** | Откуда брать root motion | Оставь пустым (auto: `mixamorig:Hips` для Mixamo) |
-| **Resample Hz** | Плотность маркеров | `0` для большинства. `60` для резких/сложных анимаций |
-| **Zero first frame** | Первый кадр = (0,0,0) | Всегда ✓ |
-| **Close loop** | Подгоняет последний кадр к первому | Только для **looping** анимаций |
-| **Strip old markers** | Чистит предыдущие SM маркеры | Всегда ✓ перед ре-бейком |
+| **Target bone** | Where to take root motion from | Leave empty (auto: `mixamorig:Hips` for Mixamo) |
+| **Resample Hz** | Marker density | `0` for most. `60` for sharp/complex animations |
+| **Zero first frame** | First frame = (0,0,0) | Always ✓ |
+| **Close loop** | Snaps the last frame to the first | Only for **looping** animations |
+| **Strip old markers** | Clears previous SM markers | Always ✓ before re-baking |
 
-> Опции `LockY`, `Power`, `YOffset` **отсутствуют в плагине** — они runtime
-> настройки, см. [REFERENCE](./REFERENCE.md#settings). Менять можно без
-> ре-бейка.
+> The `LockY`, `Power`, `YOffset` options are **runtime settings**, see
+> [REFERENCE](./REFERENCE.md#settings). Change them without re-baking.
 
-### 3.4 Кликнуть Diagnose (опционально)
+### 3.4 Click Diagnose (optional)
 
-Покажет: длительность, кол-во кадров, какие bones имеют pose data.
+Shows: duration, frame count, which bones have pose data.
 
-### 3.5 Кликнуть BAKE
+### 3.5 Click BAKE
 
 Output:
 ```
@@ -91,17 +92,17 @@ Baked 1 sequence(s):
  • dance: +202 markers [bone=mixamorig:Hips, dist=2.39 studs]
 ```
 
-`dist` — максимальное смещение HRP. Должно соответствовать ожидаемому движению.
+`dist` is the maximum HRP displacement. It should match the expected movement.
 
-### 3.6 Опубликовать обратно
+### 3.6 Publish it back
 
-ПКМ по `KeyframeSequence` → **Save to Roblox…** → новый AssetId.
+Right-click the `KeyframeSequence` → **Save to Roblox…** → new AssetId.
 
 ---
 
-## Шаг 4. Подключить в код
+## Step 4. Hook it up in code
 
-Замени `animId` в **двух местах**:
+Replace `animId` in **two places**:
 
 ### 4.1 ServerScriptService.SmartMotionRunner
 
@@ -117,30 +118,30 @@ local animId = "rbxassetid://NEW_ID"
 
 ---
 
-## Шаг 5. Настроить runtime опции по типу
+## Step 5. Tune the runtime options by type
 
-### Категория: In-place (idle, dance на месте, сальто)
+### Category: In-place (idle, dance in place, flip)
 
-**Server**: не запускай SmartMotion вообще (или удали `start("full")` logic).
+**Server**: don't run SmartMotion at all (or remove the `start("full")` logic).
 
 **Client** (LocalScript):
 ```lua
 SmartMotion.new(npc, animId, {
     Mode = "BoneDrive",
-    RootBone = "",  -- драйв все bones включая Hips
+    RootBone = "",  -- drive all bones including Hips
     DisableMovement = false,
 }):Play()
 ```
 
-### Категория: Walk / Run / Dance с шагами
+### Category: Walk / Run / Dance with steps
 
 **Server**:
 ```lua
 SmartMotion.new(npc, animId, {
     Mode = "RootMotion",
-    RotationMode = "None",      -- bones крутят корпус, HRP только translates
-    LockY = true,               -- стопы на полу
-    AnchorRoot = true,          -- replicates HRP CFrame клиентам
+    RotationMode = "None",      -- bones rotate the torso, HRP only translates
+    LockY = true,               -- feet on the floor
+    AnchorRoot = true,          -- replicates the HRP CFrame to clients
     DisableMovement = true,
 }):Play()
 ```
@@ -149,35 +150,34 @@ SmartMotion.new(npc, animId, {
 ```lua
 SmartMotion.new(npc, animId, {
     Mode = "BoneDrive",
-    RootBone = "mixamorig:Hips",  -- skip Hips translation (HRP handles)
+    RootBone = "mixamorig:Hips",  -- skip Hips translation (HRP handles it)
     DisableMovement = false,
 }):Play()
 ```
 
-### Категория: Прыжок / climb (нужен взлёт по Y)
+### Category: Jump / climb (needs vertical Y motion)
 
-То же что walk/run, но **`LockY = false`** в server settings (разрешить
-вертикальное движение).
+Same as walk/run, but **`LockY = false`** in the server settings (allow vertical motion).
 
-### Категория: Цикличная анимация (loop forever)
+### Category: Looping animation (loop forever)
 
-При бейке: ✅ **Close loop**.
+When baking: ✅ **Close loop**.
 
-В runtime:
+At runtime:
 ```lua
 SmartMotion.new(npc, animId, {
-    -- ... остальное
+    -- ... the rest
     Looped = true,
 }):Play()
 ```
 
 ---
 
-## Шаг 6. Warmup (один раз при инициализации)
+## Step 6. Warmup (once, at init)
 
-Чтобы первый Play не "дёргался" / не выглядел странно — нужен invisible warmup.
+So the first Play doesn't "jitter" / look odd — you need an invisible warmup.
 
-**Server** (в `SmartMotionRunner` уже есть):
+**Server** (already in `SmartMotionRunner`):
 ```lua
 SmartMotion.preload(animId)
 
@@ -187,14 +187,14 @@ do
 end
 ```
 
-**Client** (в `LocalScript` уже есть):
+**Client** (already in the `LocalScript`):
 ```lua
 SmartMotion.preload(animId)
 
 task.spawn(function()
     repeat task.wait() until npc:FindFirstChild("HumanoidRootPart")
     local hrp = npc.HumanoidRootPart
-    hrp.LocalTransparencyModifier = 1  -- hide локально
+    hrp.LocalTransparencyModifier = 1  -- hide locally
     local warmup = SmartMotion.new(npc, animId, {
         Mode = "BoneDrive", RootBone = "",
     })
@@ -203,31 +203,31 @@ task.spawn(function()
 end)
 ```
 
-> Если добавляешь новую анимацию — обнови `animId` constant, warmup сам подхватит.
+> When you add a new animation — update the `animId` constant, the warmup picks it up.
 
 ---
 
-## Шаг 7. Протестировать
+## Step 7. Test it
 
-1. F5 в Studio.
-2. В Output жди `warmup complete`.
-3. Character появляется в T-pose.
-4. Нажми E (или твой триггер).
-5. Должно работать сразу точно — никакого "first play странность".
+1. F5 in Studio.
+2. Wait for `warmup complete` in the Output.
+3. The character appears in a T-pose.
+4. Press E (or your trigger).
+5. It should work exactly right immediately — no "first play weirdness".
 
-Если что-то не так — [Troubleshooting](./REFERENCE.md#troubleshooting).
-
----
-
-## Несколько NPC / анимаций
-
-См. [REFERENCE: Multiple NPCs and animations](./REFERENCE.md#несколько-npc-и-анимаций).
+If something's off — [Troubleshooting](./REFERENCE.md#troubleshooting).
 
 ---
 
-## Примеры сценариев
+## Multiple NPCs / animations
 
-### "NPC inspector idle когда смотришь, dance когда подходишь"
+See [REFERENCE: Multiple NPCs and animations](./REFERENCE.md#multiple-npcs-and-animations).
+
+---
+
+## Example scenarios
+
+### "NPC inspector: idle when you watch, dance when you approach"
 
 ```lua
 local ANIMATIONS = {
@@ -235,20 +235,20 @@ local ANIMATIONS = {
     dance = "rbxassetid://DANCE_ID",
 }
 
--- В SmartMotionRunner:
+-- In SmartMotionRunner:
 RemoteEvent.OnServerEvent:Connect(function(player, animKey)
-    -- ... запустить SmartMotion с ANIMATIONS[animKey]
+    -- ... start SmartMotion with ANIMATIONS[animKey]
 end)
 
--- Из клиента по ProximityPrompt:
+-- From the client via a ProximityPrompt:
 RemoteEvent:FireServer("dance")
 ```
 
-### "Climb на блок"
+### "Climb onto a block"
 
-С `LockY = false` в server settings. После Finished — character останется
-там где Hips bone закончил визуально. Если нужно точно "на блоке" — можешь
-после Finished снапнуть HRP вручную:
+With `LockY = false` in the server settings. After Finished the character stays where
+the Hips bone visually ended. If you need it exactly "on the block" — you can snap the
+HRP manually after Finished:
 
 ```lua
 currentMotion.Finished:Connect(function()
@@ -265,15 +265,15 @@ end)
 
 ---
 
-## Чек-лист "новая анимация готова"
+## "New animation ready" checklist
 
-- [ ] AssetId получен и опубликован
-- [ ] (Root motion?) KeyframeSequence в Workspace
-- [ ] (Root motion?) Bake запущен, Output показал `+N markers`
-- [ ] (Root motion?) Сохранил обратно в Roblox, получил новый AssetId
-- [ ] `animId` подменён в SmartMotionRunner
-- [ ] `animId` подменён в LocalScript
-- [ ] Опции `SmartMotion.new` настроены по таблице (Шаг 5)
-- [ ] Warmup использует тот же animId (если добавляешь параллельную анимацию,
-      добавь второй warmup)
-- [ ] F5 → ждёшь warmup → E → визуально работает с первого раза
+- [ ] AssetId obtained and published
+- [ ] (Root motion?) KeyframeSequence in the Workspace
+- [ ] (Root motion?) Bake run, Output showed `+N markers`
+- [ ] (Root motion?) Saved back to Roblox, got a new AssetId
+- [ ] `animId` swapped in SmartMotionRunner
+- [ ] `animId` swapped in the LocalScript
+- [ ] `SmartMotion.new` options set per the table (Step 5)
+- [ ] Warmup uses the same animId (if you add a parallel animation, add a second warmup)
+- [ ] F5 → wait for warmup → E → works visually on the first try
+```

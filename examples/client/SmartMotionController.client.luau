@@ -8,7 +8,7 @@ local UserInputService = game:GetService("UserInputService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
--- ⚙️ НАСТРОЙ под свою игру (должно совпадать с серверным скриптом) ------------
+-- ⚙️ CONFIGURE for your game (must match the server script) ------------------
 local SmartMotion = require(ReplicatedStorage.Packages.SmartMotion)
 local NPC_NAME = "observer"
 local animId = "rbxassetid://124447995685765"

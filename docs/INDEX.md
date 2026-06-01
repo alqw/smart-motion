@@ -1,44 +1,45 @@
 # SmartMotion Documentation
 
-Полная документация системы SmartMotion для root motion + bone-driven анимаций
-в Roblox.
+🌐 **English** · [Русский](INDEX.ru.md)
 
-## Файлы
+Full documentation for SmartMotion — root motion + bone-driven animation in Roblox.
 
-| Файл | Что внутри |
+## Files
+
+| File | What's inside |
 |---|---|
-| [../README.md](../README.md) | Обзор системы, зачем нужна, архитектура, quick start |
-| [TUTORIAL.md](./TUTORIAL.md) | **Как использовать в реальной игре** (server + client + RemoteEvent), от установки через Wally до триггеров |
-| [WORKFLOW.md](./WORKFLOW.md) | Пошаговый гайд: добавить новую анимацию от FBX до работающего NPC |
-| [REFERENCE.md](./REFERENCE.md) | API reference: все опции, методы, форматы данных, troubleshooting, математика |
-| [../plugin/INSTALL.md](../plugin/INSTALL.md) | Установка плагина SmartMotion Baker в Studio |
-| [../plugin/SmartMotionBaker.server.luau](../plugin/SmartMotionBaker.server.luau) | Исходник плагина (последняя версия) |
-| [../examples/](../examples/) | Готовые server/client скрипты, на которых построен TUTORIAL |
+| [../README.md](../README.md) | System overview, why it exists, architecture, quick start |
+| [TUTORIAL.md](./TUTORIAL.md) | **How to use it in a real game** (server + client + RemoteEvent), from Wally install to triggers |
+| [WORKFLOW.md](./WORKFLOW.md) | Step-by-step guide: add a new animation from FBX to a working NPC |
+| [REFERENCE.md](./REFERENCE.md) | API reference: all options, methods, data formats, troubleshooting, math |
+| [../plugin/INSTALL.md](../plugin/INSTALL.md) | Installing the SmartMotion Baker plugin in Studio |
+| [../plugin/SmartMotionBaker.server.luau](../plugin/SmartMotionBaker.server.luau) | Plugin source (latest version) |
+| [../examples/](../examples/) | Ready-made server/client scripts the TUTORIAL is built on |
 
-## С чего начать
+## Where to start
 
-1. **Никогда не работал с этим?** → [../README.md](../README.md) для понимания зачем
-2. **Хочу подключить в свою игру?** → [TUTORIAL.md](./TUTORIAL.md)
-3. **Хочу добавить анимацию?** → [WORKFLOW.md](./WORKFLOW.md)
-4. **Что-то не работает?** → [REFERENCE.md#troubleshooting](./REFERENCE.md#troubleshooting)
-5. **Какие опции есть?** → [REFERENCE.md#settings](./REFERENCE.md#settings)
-6. **Установить плагин?** → [../plugin/INSTALL.md](../plugin/INSTALL.md)
+1. **Never used this before?** → [../README.md](../README.md) to understand why
+2. **Want to wire it into your game?** → [TUTORIAL.md](./TUTORIAL.md)
+3. **Want to add an animation?** → [WORKFLOW.md](./WORKFLOW.md)
+4. **Something's not working?** → [REFERENCE.md#troubleshooting](./REFERENCE.md#troubleshooting)
+5. **What options are there?** → [REFERENCE.md#settings](./REFERENCE.md#settings)
+6. **Install the plugin?** → [../plugin/INSTALL.md](../plugin/INSTALL.md)
 
-## Главное запомнить
+## Key things to remember
 
-| Что | Где |
+| What | Where |
 |---|---|
 | HRP motion (translation) | Server-side ([examples/server/SmartMotionRunner.server.luau](../examples/server/SmartMotionRunner.server.luau)) |
-| Bone animation (визуал) | Client-side ([examples/client/SmartMotionController.client.luau](../examples/client/SmartMotionController.client.luau)) |
-| Маркеры root motion | Запекаются плагином в `KeyframeSequence` |
-| Pose data для bones | Читается runtime'ом напрямую (не требует бейка) |
-| **Предотвращение double-count** | Client BoneDrive: `RootBone = "mixamorig:Hips"` |
-| **Гладкость первого Play** | Invisible warmup на server + client при init |
+| Bone animation (visual) | Client-side ([examples/client/SmartMotionController.client.luau](../examples/client/SmartMotionController.client.luau)) |
+| Root-motion markers | Baked by the plugin into the `KeyframeSequence` |
+| Bone pose data | Read by the runtime directly (no bake needed) |
+| **Double-count prevention** | Client BoneDrive: `RootBone = "mixamorig:Hips"` |
+| **Smooth first Play** | Invisible warmup on server + client at init |
 
-## Минимальный setup (Mixamo character)
+## Minimal setup (Mixamo character)
 
 ```lua
--- Server (двигает HRP физически):
+-- Server (physically moves the HRP):
 SmartMotion.new(npc, animId, {
     Mode = "RootMotion",
     RotationMode = "None",
@@ -47,18 +48,18 @@ SmartMotion.new(npc, animId, {
     DisableMovement = true,
 }):Play()
 
--- Client (двигает кости визуально):
+-- Client (visually drives the bones):
 SmartMotion.new(npc, animId, {
     Mode = "BoneDrive",
-    RootBone = "mixamorig:Hips",  -- ВАЖНО: skip Hips translation
+    RootBone = "mixamorig:Hips",  -- IMPORTANT: skip Hips translation
 }):Play()
 ```
 
-`RootBone = "mixamorig:Hips"` критично — это говорит BoneDrive **не** применять
-translation у Hips bone (HRP RootMotion handles это). Без этого получишь
-double-counting и character будет двигаться в 2 раза дальше визуально.
+`RootBone = "mixamorig:Hips"` is critical — it tells BoneDrive **not** to apply
+translation to the Hips bone (HRP RootMotion handles it). Without it you get
+double-counting and the character moves twice as far visually.
 
-## Архитектура одним диаграммой
+## Architecture in one diagram
 
 ```
         CLIENT (E key)                              SERVER

@@ -1,40 +1,42 @@
 # SmartMotion — examples
 
-Рабочая интеграция «сервер + клиент + RemoteEvent», вытащенная из живого плейса.
-Это **референс-код**, на котором построен [docs/TUTORIAL.md](../docs/TUTORIAL.md) —
-открой туториал, если хочешь пошаговый разбор.
+🌐 **English** · [Русский](README.ru.md)
 
-| Файл | Куда положить | Класс |
+A working "server + client + RemoteEvent" integration, extracted from the live place.
+This is **reference code** that [docs/TUTORIAL.md](../docs/TUTORIAL.md) is built on —
+open the tutorial for a step-by-step walkthrough.
+
+| File | Where to put it | Class |
 |---|---|---|
 | [server/SmartMotionRunner.server.luau](./server/SmartMotionRunner.server.luau) | `ServerScriptService` | `Script` |
 | [client/SmartMotionController.client.luau](./client/SmartMotionController.client.luau) | `StarterPlayer.StarterPlayerScripts` | `LocalScript` |
 
-## Что нужно, чтобы это завелось
+## What it needs to run
 
-1. **Пакет SmartMotion** установлен через Wally → лежит в `ReplicatedStorage.Packages.SmartMotion`
-   (см. [../docs/TUTORIAL.md](../docs/TUTORIAL.md#установка-через-wally)).
-2. **RemoteEvent** с именем `SmartMotionToggle` в `ReplicatedStorage`
-   (туториал показывает, как создать в рантайме или в `*.project.json`).
-3. **NPC-модель** в `Workspace` с именем из константы `NPC_NAME` (по умолчанию `observer`).
-   Это скинд-меш риг (Mixamo) с `HumanoidRootPart` = `MeshPart` и костями внутри.
-4. **AnimationId** в константе `animId` — для root motion с **запечёнными SM-маркерами**
-   (как запечь — [../docs/WORKFLOW.md](../docs/WORKFLOW.md)).
+1. **The SmartMotion package** installed via Wally → lives at `ReplicatedStorage.Packages.SmartMotion`
+   (see [../docs/TUTORIAL.md](../docs/TUTORIAL.md#1-install-via-wally)).
+2. **A RemoteEvent** named `SmartMotionToggle` in `ReplicatedStorage`
+   (the tutorial shows how to create it at runtime or in `*.project.json`).
+3. **An NPC model** in `Workspace` named per the `NPC_NAME` constant (default `observer`).
+   It's a skinned-mesh rig (Mixamo) with `HumanoidRootPart` = `MeshPart` and bones inside.
+4. **An AnimationId** in the `animId` constant — for root motion with **baked SM markers**
+   (how to bake — [../docs/WORKFLOW.md](../docs/WORKFLOW.md)).
 
-Оба скрипта в шапке имеют блок `-- ⚙️ НАСТРОЙ:` — поменяй `NPC_NAME` и `animId` под себя.
-Значения **должны совпадать** на сервере и клиенте.
+Both scripts have a `-- ⚙️ CONFIGURE:` block at the top — change `NPC_NAME` and `animId`
+to your own. The values **must match** on the server and the client.
 
-## Управление (как в извлечённом примере)
+## Controls (as in the extracted example)
 
-| Клавиша | Что делает |
+| Key | What it does |
 |---|---|
-| **E** | `full` — bones + HRP физически едет (full root motion) |
-| **Q** | `inplace` — только bones, HRP стоит (танец на месте) |
+| **E** | `full` — bones + HRP physically moves (full root motion) |
+| **Q** | `inplace` — bones only, HRP stays put (dance in place) |
 
-Повторное нажатие — стоп (тоггл).
+Pressing again stops it (toggle).
 
-## Подключить в Rojo (опционально, для теста)
+## Mount in Rojo (optional, for testing)
 
-В своём `*.project.json`:
+In your `*.project.json`:
 
 ```jsonc
 {
@@ -49,5 +51,5 @@
 }
 ```
 
-Сам пакет монтируется отдельно из `Packages` (его ставит Wally). Подробности —
-в [туториале](../docs/TUTORIAL.md).
+The package itself is mounted separately from `Packages` (Wally installs it). Details —
+in the [tutorial](../docs/TUTORIAL.md).

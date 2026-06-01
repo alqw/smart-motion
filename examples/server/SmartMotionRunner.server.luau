@@ -12,12 +12,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
--- ⚙️ НАСТРОЙ под свою игру ---------------------------------------------------
--- 1. Куда установлен пакет SmartMotion (через Wally → ReplicatedStorage.Packages).
+-- ⚙️ CONFIGURE for your game -------------------------------------------------
+-- 1. Where the SmartMotion package is installed (via Wally → ReplicatedStorage.Packages).
 local SmartMotion = require(ReplicatedStorage.Packages.SmartMotion)
--- 2. Имя NPC-модели в Workspace, которую анимируем.
+-- 2. The name of the NPC model in Workspace to animate.
 local NPC_NAME = "observer"
--- 3. AssetId анимации (для root motion — уже с запечёнными SM-маркерами, см. docs/WORKFLOW.md).
+-- 3. The animation AssetId (for root motion — already has baked SM markers, see docs/WORKFLOW.md).
 local animId = "rbxassetid://124447995685765"
 -- ---------------------------------------------------------------------------
 

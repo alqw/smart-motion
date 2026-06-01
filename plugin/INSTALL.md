@@ -1,59 +1,60 @@
-# SmartMotion Baker — установка плагина
+# SmartMotion Baker — plugin installation
 
-Плагин это **локальный файл** в папке плагинов Studio, не часть проекта.
+🌐 **English** · [Русский](INSTALL.ru.md)
 
-## Установка
+The plugin is a **local file** in Studio's plugins folder, not part of the project.
 
-### 1. Открыть папку плагинов
+## Installation
 
-В Studio: **File → Advanced → Open Plugins Folder**.
+### 1. Open the plugins folder
 
-Обычно это `%LOCALAPPDATA%\Roblox\Plugins\` на Windows.
+In Studio: **File → Advanced → Open Plugins Folder**.
 
-### 2. Создать `Script` с кодом плагина
+On Windows this is usually `%LOCALAPPDATA%\Roblox\Plugins\`.
 
-1. В Studio открой любой пустой baseplate.
-2. В Explorer вставь `Script` в `ServerStorage` (временно).
-3. Открой Script, удали всё содержимое.
-4. Вставь код из [SmartMotionBaker.server.luau](./SmartMotionBaker.server.luau).
-5. **ПКМ по Script → "Save as Local Plugin…"**
-6. Имя файла: `SmartMotionBaker.rbxm`. Сохрани в открывшуюся папку плагинов.
-7. Удали временный Script из ServerStorage — плагин уже установлен.
+### 2. Create a `Script` with the plugin code
 
-### 3. Перезапустить Studio
+1. In Studio open any empty baseplate.
+2. In the Explorer insert a `Script` into `ServerStorage` (temporarily).
+3. Open the Script and delete everything in it.
+4. Paste the code from [SmartMotionBaker.server.luau](./SmartMotionBaker.server.luau).
+5. **Right-click the Script → "Save as Local Plugin…"**
+6. File name: `SmartMotionBaker.rbxm`. Save it into the plugins folder that opened.
+7. Delete the temporary Script from ServerStorage — the plugin is now installed.
 
-В тулбаре сверху появится **SmartMotion** с кнопкой **SmartMotion Baker**.
+### 3. Restart Studio
 
-## Использование
+A **SmartMotion** toolbar with a **SmartMotion Baker** button appears at the top.
 
-См. [WORKFLOW.md](../docs/WORKFLOW.md#шаг-3-запечь-маркеры-только-если-нужен-hrp-motion).
+## Usage
 
-## Опции плагина
+See [WORKFLOW.md](../docs/WORKFLOW.md#step-3--bake-the-markers-only-if-you-need-hrp-motion).
 
-| Опция | Что | По умолчанию |
+## Plugin options
+
+| Option | What | Default |
 |---|---|---|
-| **Target bone** | Откуда брать root motion | пусто (auto: `mixamorig:Hips`) |
-| **Resample Hz** | Плотность маркеров | `0` (только оригинальные keyframes) |
-| **Zero first frame** | Первый кадр = (0,0,0) | ✓ |
-| **Close loop** | Подгоняет последний кадр к первому | ✗ (включай для looping) |
-| **Strip old markers** | Чистит предыдущие SM маркеры | ✓ |
+| **Target bone** | Where to take root motion from | empty (auto: `mixamorig:Hips`) |
+| **Resample Hz** | Marker density | `0` (original keyframes only) |
+| **Zero first frame** | First frame = (0,0,0) | ✓ |
+| **Close loop** | Snaps the last frame to the first | ✗ (enable for looping) |
+| **Strip old markers** | Clears previous SM markers | ✓ |
 
-> Опции `LockY`, `Power`, `YOffset` — **runtime settings** (в коде, не в
-> плагине). Меняй без ре-бейка. См. [REFERENCE.md#settings](../docs/REFERENCE.md#settings).
+> The `LockY`, `Power`, `YOffset` options are **runtime settings** (in code, not in
+> the plugin). Change them without re-baking. See [REFERENCE.md#settings](../docs/REFERENCE.md#settings).
 
-## Обновление плагина
+## Updating the plugin
 
-1. Открой `SmartMotionBaker.rbxm` напрямую в Studio (двойной клик в проводнике
-   → откроется в новой вкладке Studio).
-2. Замени содержимое Script на новую версию.
-3. **Ctrl+S** → плагин автоматически переподгрузится.
-4. Иногда требуется **Plugins → Manage Plugins → Disable/Enable** или
-   перезапуск Studio.
+1. Open `SmartMotionBaker.rbxm` directly in Studio (double-click it in the file
+   explorer → it opens in a new Studio tab).
+2. Replace the Script's content with the new version.
+3. **Ctrl+S** → the plugin reloads automatically.
+4. Sometimes you need **Plugins → Manage Plugins → Disable/Enable** or a Studio restart.
 
-## Удаление
+## Removal
 
-Удали `SmartMotionBaker.rbxm` из папки плагинов. Перезапусти Studio.
+Delete `SmartMotionBaker.rbxm` from the plugins folder. Restart Studio.
 
-## Где исходник плагина
+## Where the plugin source lives
 
-Последняя версия: [SmartMotionBaker.server.luau](./SmartMotionBaker.server.luau) в этой папке.
+Latest version: [SmartMotionBaker.server.luau](./SmartMotionBaker.server.luau) in this folder.

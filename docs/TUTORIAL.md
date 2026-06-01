@@ -1,70 +1,72 @@
-# SmartMotion — как использовать в реальной игре
+# SmartMotion — how to use it in a real game
 
-Пошаговый туториал: поднять SmartMotion в боевой игре по схеме
-**сервер + клиент + RemoteEvent** — ровно так, как он уже работает в тестовом
-плейсе. В конце NPC анимируется визуально точь-в-точь как в Animation Editor
-preview **и** физически едет по миру.
+🌐 **English** · [Русский](TUTORIAL.ru.md)
 
-Готовые скрипты из этого туториала лежат в [../examples/](../examples/).
+A step-by-step tutorial: get SmartMotion running in a real game with the
+**server + client + RemoteEvent** pattern — exactly how it already works in the test
+place. By the end, the NPC animates visually just like the Animation Editor preview
+**and** physically moves through the world.
+
+The ready-made scripts from this tutorial live in [../examples/](../examples/).
 
 ---
 
-## 0. Как это работает (в трёх строках)
+## 0. How it works (in three lines)
 
-1. **Сервер** двигает `HumanoidRootPart` (root motion). `CFrame` реплицируется
-   server→client, поэтому позицию видят все.
-2. **Клиент** крутит кости (`Bone.Transform`). Это **не реплицируется** с сервера —
-   значит каждый клиент обязан анимировать кости у себя локально.
-3. **RemoteEvent** — мост: клиент жмёт кнопку → говорит серверу; сервер стартует
-   HRP-motion → командует всем клиентам запустить BoneDrive.
+1. **The server** moves the `HumanoidRootPart` (root motion). `CFrame` replicates
+   server→client, so everyone sees the position.
+2. **The client** drives the bones (`Bone.Transform`). This does **not** replicate from
+   the server — so every client must animate the bones locally.
+3. **A RemoteEvent** is the bridge: the client presses a key → tells the server; the
+   server starts HRP motion → commands all clients to start BoneDrive.
 
 ```
-        CLIENT (нажал E)                            SERVER
+        CLIENT (pressed E)                          SERVER
               │   RemoteEvent:FireServer("full")      │
               ├──────────────────────────────────────>│
               │                                       ▼
               │                          SmartMotion RootMotion
-              │                          (двигает HRP, AnchorRoot)
+              │                          (moves HRP, AnchorRoot)
               │   FireAllClients("start","full")      │
               │<──────────────────────────────────────┤
               ▼                                       │
    SmartMotion BoneDrive                              │  HRP.CFrame
-   (RootBone="mixamorig:Hips")                        │  реплицируется
-              │  крутит все кости, у Hips — только     │  на всех клиентов
-              │  rotation (translation делает HRP)     ▼
+   (RootBone="mixamorig:Hips")                        │  replicates
+              │  drives all bones; for Hips only       │  to all clients
+              │  rotation (translation done by HRP)    ▼
               ▼
-        NPC выглядит как в Animation Editor И едет по миру
+        NPC looks like the Animation Editor AND moves through the world
 ```
 
-> **Почему split, а не «всё на сервере»?** `Bone.Transform` не реплицируется. Если
-> запустить BoneDrive на сервере — клиенты увидят T-pose. А `HRP.CFrame` наоборот
-> прекрасно реплицируется. Отсюда разделение: **translation → сервер, bones → клиент.**
-> Подробнее и с математикой — в [REFERENCE.md](./REFERENCE.md#глубокая-математика).
+> **Why split instead of "everything on the server"?** `Bone.Transform` doesn't
+> replicate. If you run BoneDrive on the server, clients see a T-pose. `HRP.CFrame`,
+> on the other hand, replicates perfectly. Hence the split: **translation → server,
+> bones → client.** More detail and the math — in [REFERENCE.md](./REFERENCE.md#deep-math).
 
 ---
 
-## 1. Установка через Wally
+## 1. Install via Wally
 
-SmartMotion — Wally-пакет, `realm = "shared"`, без зависимостей.
+SmartMotion is a Wally package, `realm = "shared"`, with no dependencies.
 
-### 1.1 Добавь в `wally.toml` своего проекта
+### 1.1 Add it to your project's `wally.toml`
 
 ```toml
 [dependencies]
 SmartMotion = "alqw/smartmotion@0.1.0"
 ```
 
-### 1.2 Поставь
+### 1.2 Install
 
 ```sh
 wally install
 ```
 
-Появится `Packages/SmartMotion` (линк на реальный код в `Packages/_Index/`).
+`Packages/SmartMotion` appears (a link to the real code in `Packages/_Index/`).
 
-### 1.3 Смонтируй `Packages` в Rojo
+### 1.3 Mount `Packages` in Rojo
 
-В `default.project.json` (если ещё не сделано):
+In `default.project.json` (if you haven't already):
 
 ```jsonc
 "ReplicatedStorage": {
@@ -72,46 +74,46 @@ wally install
 }
 ```
 
-Теперь в Studio пакет живёт в `ReplicatedStorage.Packages.SmartMotion`.
+Now in Studio the package lives at `ReplicatedStorage.Packages.SmartMotion`.
 
-### 1.4 (Опционально) типы для luau-lsp
+### 1.4 (Optional) types for luau-lsp
 
 ```sh
 rojo sourcemap default.project.json -o sourcemap.json
 wally-package-types --sourcemap sourcemap.json Packages/
 ```
 
-### 1.5 Подключение в коде
+### 1.5 Require it in code
 
 ```lua
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SmartMotion = require(ReplicatedStorage.Packages.SmartMotion)
 ```
 
-> Без Wally / без Rojo? Можно просто положить папку `src` как ModuleScript
-> `SmartMotion` в `ReplicatedStorage` (`init.luau` → сам ModuleScript, остальные —
-> дети). Дальше всё идентично.
+> No Wally / no Rojo? You can just drop the `src` folder in as a ModuleScript named
+> `SmartMotion` in `ReplicatedStorage` (`init.luau` → the ModuleScript itself, the rest
+> are its children). Everything after that is identical.
 
 ---
 
-## 2. Что должно быть в игре
+## 2. What you need in the game
 
-| Нужно | Где | Зачем |
+| Needed | Where | Why |
 |---|---|---|
-| `SmartMotion` (модуль) | `ReplicatedStorage.Packages` | shared API для сервера и клиента |
-| `SmartMotionToggle` (RemoteEvent) | `ReplicatedStorage` | мост клиент↔сервер |
-| NPC-модель | `Workspace` | кого анимируем (скинд-меш риг) |
-| AnimationId с SM-маркерами | — | для root motion (как запечь — [WORKFLOW.md](./WORKFLOW.md)) |
+| `SmartMotion` (module) | `ReplicatedStorage.Packages` | shared API for server and client |
+| `SmartMotionToggle` (RemoteEvent) | `ReplicatedStorage` | client↔server bridge |
+| NPC model | `Workspace` | who you're animating (skinned-mesh rig) |
+| AnimationId with SM markers | — | for root motion (how to bake — [WORKFLOW.md](./WORKFLOW.md)) |
 
 ---
 
-## 3. Шаг 1 — создать RemoteEvent
+## 3. Step 1 — create the RemoteEvent
 
-Любой из вариантов.
+Either option works.
 
-### Вариант A (рекомендуется): в рантайме на сервере
+### Option A (recommended): at runtime on the server
 
-Портативно, не зависит от структуры project-файла. В начале серверного скрипта:
+Portable, doesn't depend on your project-file structure. At the top of the server script:
 
 ```lua
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -124,9 +126,9 @@ if not toggle then
 end
 ```
 
-Клиент его берёт через `:WaitForChild("SmartMotionToggle")`.
+The client grabs it via `:WaitForChild("SmartMotionToggle")`.
 
-### Вариант B: декларативно в Rojo
+### Option B: declaratively in Rojo
 
 ```jsonc
 "ReplicatedStorage": {
@@ -137,82 +139,82 @@ end
 
 ---
 
-## 4. Шаг 2 — серверный скрипт
+## 4. Step 2 — the server script
 
-`ServerScriptService` → `Script`. Полная версия:
+`ServerScriptService` → `Script`. Full version:
 [examples/server/SmartMotionRunner.server.luau](../examples/server/SmartMotionRunner.server.luau).
-Разбор ключевых кусков:
+A breakdown of the key pieces:
 
-### 4.1 Конфиг + preload + warmup
+### 4.1 Config + preload + warmup
 
 ```lua
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local SmartMotion = require(ReplicatedStorage.Packages.SmartMotion)
-local NPC_NAME = "observer"                      -- ⚙️ имя своей NPC-модели
-local animId = "rbxassetid://124447995685765"    -- ⚙️ свой анимации id
+local NPC_NAME = "observer"                      -- ⚙️ your NPC model's name
+local animId = "rbxassetid://124447995685765"    -- ⚙️ your animation id
 
 local RemoteEvent = ReplicatedStorage:WaitForChild("SmartMotionToggle")
 local npc = Workspace:WaitForChild(NPC_NAME)
 
-SmartMotion.preload(animId)  -- прогреть кэши маркеров и pose data
+SmartMotion.preload(animId)  -- warm the marker + pose-data caches
 
--- невидимый warmup: грузит animator track, не двигая HRP
+-- invisible warmup: loads the animator track without moving the HRP
 do
     local warmup = SmartMotion.new(npc, animId, { Mode = "InPlace" })
     warmup:Play(); task.wait(0.05); warmup:Destroy()
 end
 ```
 
-`preload` + warmup убирают «дёрганье» при самом первом `Play` (Roblox впервые
-грузит ассет, делает skinning init и т.п.). Подробнее — [REFERENCE.md#warmup-pattern](./REFERENCE.md#warmup-pattern).
+`preload` + warmup remove the "jitter" on the very first `Play` (Roblox loads the
+asset, does skinning init, etc. for the first time). More — [REFERENCE.md#warmup-pattern](./REFERENCE.md#warmup-pattern).
 
-### 4.2 Старт root motion (режим `full`)
+### 4.2 Starting root motion (mode `full`)
 
 ```lua
-RemoteEvent:FireAllClients("start", "full")  -- скажи клиентам запустить BoneDrive
+RemoteEvent:FireAllClients("start", "full")  -- tell clients to start BoneDrive
 
 currentMotion = SmartMotion.new(npc, animId, {
-    Mode = "RootMotion",      -- двигаем HRP по запечённым маркерам
-    RotationMode = "None",    -- HRP не крутим — повороты рисуют кости (иначе double-spin)
-    LockY = false,            -- true = прижать к полу (walk/run); false = разрешить Y (прыжок/climb)
-    AnchorRoot = true,        -- ОБЯЗАТЕЛЬНО для NPC: anchored CFrame реплицируется без конфликтов ownership
-    DisableMovement = true,   -- Humanoid.WalkSpeed = 0 на время анимации
+    Mode = "RootMotion",      -- move the HRP along the baked markers
+    RotationMode = "None",    -- don't rotate the HRP — bones draw the turns (else double-spin)
+    LockY = false,            -- true = pin to the floor (walk/run); false = allow Y (jump/climb)
+    AnchorRoot = true,        -- REQUIRED for NPCs: anchored CFrame replicates without ownership conflicts
+    DisableMovement = true,   -- Humanoid.WalkSpeed = 0 for the duration of the animation
 })
 currentMotion:Play()
 currentMotion.Finished:Connect(function() stop() end)
 ```
 
-Ключевые настройки и почему — [REFERENCE.md#settings](./REFERENCE.md#settings).
+The key settings and why — [REFERENCE.md#settings](./REFERENCE.md#settings).
 
-### 4.3 Приём сигнала от клиента (тоггл)
+### 4.3 Receiving the signal from the client (toggle)
 
 ```lua
 RemoteEvent.OnServerEvent:Connect(function(player, mode)
     if currentMode then
-        stop()                  -- уже играет → второй раз = стоп
+        stop()                  -- already playing → second press = stop
     else
         start(mode or "full")
     end
 end)
 ```
 
-> Это пример без проверок прав. В реальной игре провалидируй `player`/`mode`
-> на сервере (анти-чит): кто и что имеет право запускать.
+> This is an example without permission checks. In a real game, validate `player`/`mode`
+> on the server (anti-cheat): who is allowed to trigger what.
 
 ---
 
-## 5. Шаг 3 — клиентский LocalScript
+## 5. Step 3 — the client LocalScript
 
-`StarterPlayer.StarterPlayerScripts` → `LocalScript`. Полная версия:
+`StarterPlayer.StarterPlayerScripts` → `LocalScript`. Full version:
 [examples/client/SmartMotionController.client.luau](../examples/client/SmartMotionController.client.luau).
 
-### 5.1 Конфиг + скрытый warmup
+### 5.1 Config + hidden warmup
 
 ```lua
 local SmartMotion = require(ReplicatedStorage.Packages.SmartMotion)
-local NPC_NAME = "observer"                      -- ⚙️ те же значения, что на сервере
+local NPC_NAME = "observer"                      -- ⚙️ same values as on the server
 local animId = "rbxassetid://124447995685765"
 
 local RemoteEvent = ReplicatedStorage:WaitForChild("SmartMotionToggle")
@@ -223,27 +225,27 @@ SmartMotion.preload(animId)
 task.spawn(function()
     repeat task.wait() until npc:FindFirstChild("HumanoidRootPart")
     local hrp = npc.HumanoidRootPart
-    hrp.LocalTransparencyModifier = 1            -- спрятать только у себя (не реплицируется)
+    hrp.LocalTransparencyModifier = 1            -- hide only on your screen (doesn't replicate)
     local warmup = SmartMotion.new(npc, animId, { Mode = "BoneDrive", RootBone = "" })
     warmup:Play(); task.wait(0.1); warmup:Destroy()
-    hrp.LocalTransparencyModifier = 0            -- вернуть видимость
+    hrp.LocalTransparencyModifier = 0            -- restore visibility
 end)
 ```
 
-### 5.2 Ввод → серверу
+### 5.2 Input → server
 
 ```lua
 UserInputService.InputBegan:Connect(function(input, gameProcessed)
     if gameProcessed then return end
     if input.KeyCode == Enum.KeyCode.E then
-        RemoteEvent:FireServer("full")     -- bones + HRP едет
+        RemoteEvent:FireServer("full")     -- bones + HRP moves
     elseif input.KeyCode == Enum.KeyCode.Q then
-        RemoteEvent:FireServer("inplace")  -- только bones, HRP стоит
+        RemoteEvent:FireServer("inplace")  -- bones only, HRP stays put
     end
 end)
 ```
 
-### 5.3 Команда сервера → запустить BoneDrive локально
+### 5.3 Server command → start BoneDrive locally
 
 ```lua
 RemoteEvent.OnClientEvent:Connect(function(action, mode)
@@ -251,8 +253,8 @@ RemoteEvent.OnClientEvent:Connect(function(action, mode)
         if boneMotion then boneMotion:Destroy() end
         boneMotion = SmartMotion.new(npc, animId, {
             Mode = "BoneDrive",
-            RootBone = "mixamorig:Hips",  -- КРИТИЧНО: Hips translation делает HRP (сервер),
-                                          -- здесь применяем только rotation Hips → нет double-counting
+            RootBone = "mixamorig:Hips",  -- CRITICAL: Hips translation is done by the HRP (server),
+                                          -- here we apply only Hips rotation → no double-counting
         })
         boneMotion:Play()
     elseif action == "stop" then
@@ -261,53 +263,53 @@ RemoteEvent.OnClientEvent:Connect(function(action, mode)
 end)
 ```
 
-> `RootBone = "mixamorig:Hips"` — самая частая причина багов, если забыть. Без него,
-> когда сервер уже двигает HRP, кость Hips тоже добавит translation → персонаж уедет
-> в 2 раза дальше. Для Mixamo всегда `"mixamorig:Hips"` в full-режиме.
+> `RootBone = "mixamorig:Hips"` is the most common source of bugs if you forget it.
+> Without it, when the server already moves the HRP, the Hips bone also adds translation
+> → the character drifts twice as far. For Mixamo always use `"mixamorig:Hips"` in full mode.
 
 ---
 
-## 6. Шаг 4 — привязать к реальному триггеру
+## 6. Step 4 — wire it to a real trigger
 
-Клавиша E/Q — для демки. В игре обычно `ProximityPrompt` / клик / зона:
+The E/Q keys are for the demo. In a game you usually use a `ProximityPrompt` / click / zone:
 
 ```lua
--- LocalScript: открыл сундук / подошёл к NPC
+-- LocalScript: opened a chest / walked up to an NPC
 prompt.Triggered:Connect(function()
     RemoteEvent:FireServer("full")
 end)
 ```
 
-Сервер обрабатывает `OnServerEvent` так же — логика старта/стопа не меняется.
-Несколько NPC и разных анимаций — паттерн в
-[REFERENCE.md#несколько-npc-и-анимаций](./REFERENCE.md#несколько-npc-и-анимаций).
+The server handles `OnServerEvent` the same way — the start/stop logic doesn't change.
+Multiple NPCs and different animations — the pattern is in
+[REFERENCE.md#multiple-npcs-and-animations](./REFERENCE.md#multiple-npcs-and-animations).
 
 ---
 
-## 7. NPC vs персонаж игрока
+## 7. NPC vs player character
 
-| | NPC (server-owned) | Персонаж игрока |
+| | NPC (server-owned) | Player character |
 |---|---|---|
-| Кто двигает HRP | **Сервер** | Клиент-владелец (или сервер) |
-| `AnchorRoot` | **`true`** (иначе CFrame не перетрёт physics ownership) | обычно `false` (игрок владеет своим HRP) |
-| BoneDrive | На **каждом** клиенте (`FireAllClients`) | Как минимум у владельца; для других — `FireAllClients` |
+| Who moves the HRP | **The server** | The owning client (or the server) |
+| `AnchorRoot` | **`true`** (else CFrame won't override physics ownership) | usually `false` (the player owns their HRP) |
+| BoneDrive | On **every** client (`FireAllClients`) | At least on the owner; for others — `FireAllClients` |
 
-Для **своего** персонажа можно крутить и HRP, и кости целиком на клиенте-владельце
-(без RemoteEvent), но для честной репликации другим игрокам всё равно нужен
-server-driven HRP + BoneDrive у всех — т.е. та же схема.
+For **your own** character you can drive both the HRP and the bones entirely on the
+owning client (no RemoteEvent), but for honest replication to other players you still
+need a server-driven HRP + BoneDrive on everyone — i.e. the same scheme.
 
 ---
 
-## 8. Чек-лист «завелось»
+## 8. "It works" checklist
 
-- [ ] `wally install` → есть `ReplicatedStorage.Packages.SmartMotion`
-- [ ] `SmartMotionToggle` (RemoteEvent) в `ReplicatedStorage`
-- [ ] NPC с именем = `NPC_NAME` в `Workspace`
-- [ ] `animId` одинаковый на сервере и клиенте, маркеры запечены (для root motion)
-- [ ] Сервер: `RootMotion` + `AnchorRoot=true` + `RotationMode="None"`
-- [ ] Клиент: `BoneDrive` + `RootBone="mixamorig:Hips"` (для full)
-- [ ] Warmup есть и на сервере, и на клиенте
-- [ ] F5 → в Output `warmup complete` → нажал триггер → визуал точный с первого раза
+- [ ] `wally install` → `ReplicatedStorage.Packages.SmartMotion` exists
+- [ ] `SmartMotionToggle` (RemoteEvent) in `ReplicatedStorage`
+- [ ] NPC named `NPC_NAME` in `Workspace`
+- [ ] `animId` identical on server and client, markers baked (for root motion)
+- [ ] Server: `RootMotion` + `AnchorRoot=true` + `RotationMode="None"`
+- [ ] Client: `BoneDrive` + `RootBone="mixamorig:Hips"` (for full)
+- [ ] Warmup present on both server and client
+- [ ] F5 → `warmup complete` in Output → press the trigger → visuals exact on the first try
 
-Если что-то не так → [REFERENCE.md#troubleshooting](./REFERENCE.md#troubleshooting)
-(T-pose, double-движение, «пропеллер», всплытие по Y и т.д.).
+If something's off → [REFERENCE.md#troubleshooting](./REFERENCE.md#troubleshooting)
+(T-pose, double-movement, "propeller", floating up on Y, etc.).

@@ -1,18 +1,20 @@
 # SmartMotion
 
-Root motion + bone-driven animation system для Roblox. Решает проблему
-скинд-меш ригов (Mixamo и подобных), где стандартный Animator не двигает кости,
-плюс даёт честный root motion без двойного счёта.
+🌐 **English** · [Русский](README.ru.md)
 
-> **TL;DR**: позволяет анимациям визуально работать как в Animation Editor preview
-> (включая сальто, стойки на руках, body twists) И при этом физически двигать
-> персонажа по миру (как root motion в Unity / Unreal). Коллизия следует за телом.
+Root motion + bone-driven animation system for Roblox. It solves the skinned-mesh
+rig problem (Mixamo and similar), where the stock `Animator` doesn't move the bones,
+and it gives you honest root motion without double-counting.
+
+> **TL;DR**: makes animations look exactly like the Animation Editor preview
+> (including flips, handstands, body twists) AND physically move the character
+> through the world (like root motion in Unity / Unreal). Collision follows the body.
 
 ---
 
-## Установка
+## Installation
 
-Через [Wally](https://wally.run) — добавь в `wally.toml` своего проекта:
+Via [Wally](https://wally.run) — add to your project's `wally.toml`:
 
 ```toml
 [dependencies]
@@ -23,83 +25,83 @@ SmartMotion = "alqw/smartmotion@0.1.0"
 wally install
 ```
 
-Пакет окажется в `ReplicatedStorage.Packages.SmartMotion`:
+The package lands in `ReplicatedStorage.Packages.SmartMotion`:
 
 ```lua
 local SmartMotion = require(ReplicatedStorage.Packages.SmartMotion)
 ```
 
-Полный гайд по интеграции в реальную игру (server + client + RemoteEvent) —
+The full guide for integrating into a real game (server + client + RemoteEvent) —
 **[docs/TUTORIAL.md](docs/TUTORIAL.md)**.
 
 ---
 
-## Зачем это нужно
+## Why you need this
 
-### Проблема 1: Стандартный Animator + скинд-меш = тело не анимируется
+### Problem 1: Stock Animator + skinned mesh = the body isn't animated
 
-При импорте Mixamo character как skinned mesh:
-- `HumanoidRootPart` = `MeshPart` (всё тело — один skinned mesh)
-- Иерархия `Bone` инстансов внутри MeshPart
+When you import a Mixamo character as a skinned mesh:
+- `HumanoidRootPart` = `MeshPart` (the whole body is one skinned mesh)
+- A hierarchy of `Bone` instances inside the MeshPart
 
-Когда `Animator:LoadAnimation(anim):Play()`:
-- ✓ Track запускается, `IsPlaying = true`
-- ✗ `Bone.Transform` **остаётся identity** — animator не записывает в bones
-- ✗ `Track.TimePosition` **остаётся 0**
-- ✗ Тело визуально не двигается
+When you call `Animator:LoadAnimation(anim):Play()`:
+- ✓ The track starts, `IsPlaying = true`
+- ✗ `Bone.Transform` **stays identity** — the animator doesn't write to the bones
+- ✗ `Track.TimePosition` **stays 0**
+- ✗ The body doesn't visually move
 
-**SmartMotion обходит**: `BoneDrive` mode читает pose data из `KeyframeSequence`
-сам и каждый кадр устанавливает `Bone.Transform` вручную.
+**SmartMotion's workaround**: `BoneDrive` mode reads the pose data from the
+`KeyframeSequence` itself and sets `Bone.Transform` manually every frame.
 
-### Проблема 2: Root motion в Roblox из коробки нет
+### Problem 2: Roblox has no root motion out of the box
 
-Анимации Roblox это "in-place" — двигают кости относительно HRP, но сам HRP
-не двигается. Чтобы character физически перемещался — нужен отдельный механизм.
+Roblox animations are "in-place" — they move bones relative to the HRP, but the HRP
+itself doesn't move. To physically move the character you need a separate mechanism.
 
-**SmartMotion обходит**: `RootMotion` mode запекает позиционные смещения
-`mixamorig:Hips` в маркеры (`Keyframe` с именами `SM;x,y,z,...`), и runtime
-каждый кадр выставляет `HRP.CFrame` согласно интерполированному маркеру.
+**SmartMotion's workaround**: `RootMotion` mode bakes the positional offsets of
+`mixamorig:Hips` into markers (`Keyframe`s named `SM;x,y,z,...`), and the runtime
+sets `HRP.CFrame` each frame according to the interpolated marker.
 
-### Проблема 3: Двойной счёт при комбинации BoneDrive + RootMotion
+### Problem 3: Double-counting when combining BoneDrive + RootMotion
 
-Если оба активны одновременно:
+If both are active at once:
 - BoneDrive: Hips bone Transform = pose (lift +5.6 Y)
 - RootMotion: HRP CFrame += pose (lift +5.6 Y)
-- Визуально Hips world = HRP + bone = **+11.2 Y (DOUBLE)**
+- Visually Hips world = HRP + bone = **+11.2 Y (DOUBLE)**
 
-**SmartMotion обходит**: `RootBone` setting в BoneDrive — для указанной кости
-применяется **только rotation** (translation handled by HRP RootMotion).
-Default `"mixamorig:Hips"` для Mixamo.
+**SmartMotion's workaround**: the `RootBone` setting in BoneDrive — for the named
+bone **only rotation** is applied (translation is handled by HRP RootMotion).
+Default `"mixamorig:Hips"` for Mixamo.
 
-### Проблема 4: Bone.Transform не реплицируется server→client
+### Problem 4: Bone.Transform doesn't replicate server→client
 
-Если запустить BoneDrive на сервере — клиенты видят T-pose.
+If you run BoneDrive on the server, clients see a T-pose.
 
-**SmartMotion обходит**: BoneDrive **обязан** запускаться в LocalScript.
-HRP motion наоборот — на сервере (CFrame реплицируется server→client).
+**SmartMotion's workaround**: BoneDrive **must** run in a LocalScript. HRP motion,
+on the other hand, runs on the server (CFrame replicates server→client).
 
-### Проблема 5: HRP.CFrame не реплицируется client→server для NPC
+### Problem 5: HRP.CFrame doesn't replicate client→server for NPCs
 
-Если двигать HRP NPC из клиента — сервер не примет (server-owned).
+If you move an NPC's HRP from the client, the server won't accept it (server-owned).
 
-**SmartMotion обходит**: с `AnchorRoot = true` сервер анкорит HRP, что
-bypass'ит network ownership — все клиенты получают CFrame обновления.
+**SmartMotion's workaround**: with `AnchorRoot = true` the server anchors the HRP,
+which bypasses network ownership — all clients receive the CFrame updates.
 
 ---
 
-## Архитектура
+## Architecture
 
 ```
 ┌──────────────────────────────────┐                      ┌──────────────────────────────────┐
 │  CLIENT                          │                      │  SERVER                          │
 │  StarterPlayerScripts.LocalScript│                      │  ServerScriptService.            │
 │                                  │                      │  SmartMotionRunner               │
-│  • Ловит ввод (E)                │   RemoteEvent        │                                  │
-│  • Шлёт сигнал серверу           │ ──FireServer(mode)─> │  • Принимает сигнал              │
-│                                  │                      │  • Запускает HRP root motion     │
-│                                  │ <─FireAllClients()── │  • Шлёт "start"/"stop" клиентам  │
-│  • На "start": BoneDrive         │                      │                                  │
-│    запускает кости локально      │                      │  Mode = "RootMotion"             │
+│  • Captures input (E)            │   RemoteEvent        │                                  │
+│  • Sends signal to server        │ ──FireServer(mode)─> │  • Receives the signal           │
+│                                  │                      │  • Starts HRP root motion        │
+│                                  │ <─FireAllClients()── │  • Sends "start"/"stop" to clients│
+│  • On "start": BoneDrive         │                      │                                  │
+│    drives bones locally          │                      │  Mode = "RootMotion"             │
 │    Skipping Hips translation     │                      │  AnchorRoot = true               │
 │    (keeps Hips rotation)         │                      │  RotationMode = "None"           │
 │                                  │                      │                                  │
@@ -108,83 +110,83 @@ bypass'ит network ownership — все клиенты получают CFrame 
 └──────────────────────────────────┘                      └──────────────────────────────────┘
         │                                                          │
         │  Bone.Transform                                          │  HumanoidRootPart.CFrame
-        │  (локально, не реплицируется)                            │  (реплицируется server→client)
+        │  (local, does NOT replicate)                             │  (replicates server→client)
         ▼                                                          ▼
    ┌─────────────────────────────────────────────────────────────────┐
    │                       observer (NPC Model)                      │
    │                                                                 │
-   │   HumanoidRootPart [MeshPart] ←── server двигает CFrame         │
-   │      └─ mixamorig:Hips [Bone] ←── client держит at identity     │
-   │                                    translation (но крутит rot)  │
+   │   HumanoidRootPart [MeshPart] ←── server moves the CFrame      │
+   │      └─ mixamorig:Hips [Bone] ←── client keeps translation at  │
+   │                                    identity (but applies rot)   │
    │            └─ mixamorig:Spine [Bone]                            │
-   │                  └─ ... 54 костей ←── каждый клиент крутит      │
-   │                                       Bone.Transform у себя     │
+   │                  └─ ... 54 bones ←── each client drives        │
+   │                                       Bone.Transform locally    │
    └─────────────────────────────────────────────────────────────────┘
 ```
 
-### Почему такой split
+### Why this split
 
-Математически эквивалентны два подхода:
+Two approaches are mathematically equivalent:
 
-| Подход | Bones | HRP | Visual | Collision |
+| Approach | Bones | HRP | Visual | Collision |
 |---|---|---|---|---|
 | A (used) | rotation only at root | translates per bake | identical to Anim Editor | follows body |
 | B | full pose | static | identical to Anim Editor | stays at start |
 
-Оба дают тот же визуал (доказывается компонентным разложением CFrame). Подход A
-выбран потому что **коллизия HRP следует за телом** — важно для прыжков,
-лазания, чтобы capsule оказалась там же где body визуально.
+Both give the same visual (provable by component decomposition of the CFrame).
+Approach A is chosen because **the HRP collision follows the body** — important for
+jumps and climbing, so the capsule ends up where the body visually is.
 
 ---
 
-## Файлы
+## Files
 
-Структура репозитория:
+Repository layout:
 
-| Путь в репо | Назначение |
+| Repo path | Purpose |
 |---|---|
 | `src/init.luau` | ModuleScript `SmartMotion` — public API (façade) |
 | `src/Player.luau` | Motion loops: RootMotion + BoneDrive |
-| `src/RigAdapter.luau` | Абстракция над ригами (R15 / R6 / Mixamo / custom) |
-| `src/MarkerCodec.luau` | Encode/decode маркеров root motion |
-| `examples/server/SmartMotionRunner.server.luau` | Пример: server HRP motion + warmup |
-| `examples/client/SmartMotionController.client.luau` | Пример: client BoneDrive + ввод + warmup |
-| `plugin/SmartMotionBaker.server.luau` | Studio-плагин: бейкер маркеров |
+| `src/RigAdapter.luau` | Rig abstraction (R15 / R6 / Mixamo / custom) |
+| `src/MarkerCodec.luau` | Encode/decode of root-motion markers |
+| `examples/server/SmartMotionRunner.server.luau` | Example: server HRP motion + warmup |
+| `examples/client/SmartMotionController.client.luau` | Example: client BoneDrive + input + warmup |
+| `plugin/SmartMotionBaker.server.luau` | Studio plugin: marker baker |
 | `docs/` | [TUTORIAL](docs/TUTORIAL.md) · [WORKFLOW](docs/WORKFLOW.md) · [REFERENCE](docs/REFERENCE.md) · [INDEX](docs/INDEX.md) |
 
-В рантайме (после `wally install` + Rojo):
+At runtime (after `wally install` + Rojo):
 
-| Инстанс | Класс | Назначение |
+| Instance | Class | Purpose |
 |---|---|---|
 | `ReplicatedStorage.Packages.SmartMotion` | ModuleScript | Public API (shared) |
-| `ReplicatedStorage.SmartMotionToggle` | RemoteEvent | Client↔Server сигнал |
+| `ReplicatedStorage.SmartMotionToggle` | RemoteEvent | Client↔Server signal |
 | `ServerScriptService.*` | Script | Server HRP motion (translation) |
-| `StarterPlayer.StarterPlayerScripts.*` | LocalScript | Client BoneDrive (визуал) + ввод |
-| `%LOCALAPPDATA%\Roblox\Plugins\SmartMotionBaker.rbxm` | LocalPlugin | Бейкер маркеров |
+| `StarterPlayer.StarterPlayerScripts.*` | LocalScript | Client BoneDrive (visual) + input |
+| `%LOCALAPPDATA%\Roblox\Plugins\SmartMotionBaker.rbxm` | LocalPlugin | Marker baker |
 
 ---
 
 ## Quick start
 
-1. Подключи пакет (Wally) + скрипты из [examples/](examples/) в плейс со скинд-меш NPC `observer` (подробно — [docs/TUTORIAL.md](docs/TUTORIAL.md)).
+1. Add the package (Wally) + the scripts from [examples/](examples/) into a place with a skinned-mesh NPC named `observer` (details — [docs/TUTORIAL.md](docs/TUTORIAL.md)).
 2. F5 (Play Solo).
-3. В Output должно появиться:
+3. The Output should show:
    ```
    [Server] SmartMotion warmup complete
    [Client] SmartMotion warmup complete (hidden)
    [Server] SmartMotionRunner ready. E = full root motion, Q = in-place only
    ```
-4. Character стоит в T-pose (warmup произошёл невидимо).
-5. **E** → full root motion: HRP едет, body анимируется, всё точно как в Animation Editor.
-6. **Q** → in-place: HRP стоит, body танцует на месте.
+4. The character stands in a T-pose (warmup happened invisibly).
+5. **E** → full root motion: HRP moves, body animates, exactly like the Animation Editor.
+6. **Q** → in-place: HRP stays put, body dances in place.
 
 ---
 
-## Следующее
+## Next
 
-- [Подключить в свою игру](docs/TUTORIAL.md) — установка через Wally + server/client/RemoteEvent
-- [Добавить новую анимацию](docs/WORKFLOW.md) — полный шаг-за-шагом гайд
-- [API reference + опции](docs/REFERENCE.md) — все settings, методы, форматы
-- [Troubleshooting](docs/REFERENCE.md#troubleshooting) — типичные баги
-- [Установка плагина](plugin/INSTALL.md) — Studio Local Plugin
-- [Вся документация](docs/INDEX.md)
+- [Integrate into your game](docs/TUTORIAL.md) — install via Wally + server/client/RemoteEvent
+- [Add a new animation](docs/WORKFLOW.md) — full step-by-step guide
+- [API reference + options](docs/REFERENCE.md) — all settings, methods, formats
+- [Troubleshooting](docs/REFERENCE.md#troubleshooting) — common bugs
+- [Plugin installation](plugin/INSTALL.md) — Studio Local Plugin
+- [All documentation](docs/INDEX.md)
