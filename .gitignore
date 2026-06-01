@@ -1,0 +1,21 @@
+# Wally packages (restored with `wally install`)
+/Packages/
+/DevPackages/
+/ServerPackages/
+
+# Rojo / build artifacts
+sourcemap.json
+*.rbxm
+*.rbxmx
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+
+# Editors
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+Thumbs.db

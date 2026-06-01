@@ -1,0 +1,9 @@
+# Toolchain managed by Rokit (https://github.com/rojo-rbx/rokit).
+# Run `rokit install` to fetch these. Add new tools with `rokit add <tool>`.
+
+[tools]
+rojo = "rojo-rbx/rojo@7.6.1"
+wally = "UpliftGames/wally@0.3.2"
+wally-package-types = "JohnnyMorganz/wally-package-types@1.6.2"
+stylua = "JohnnyMorganz/StyLua@2.5.2"
+selene = "Kampfkarren/selene@0.31.0"

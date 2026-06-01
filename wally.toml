@@ -1,0 +1,11 @@
+[package]
+name = "alqw/smartmotion"
+version = "0.1.0"
+description = "Root motion + bone-driven animation for skinned-mesh (Mixamo) rigs in Roblox"
+authors = ["alqw"]
+license = "MIT"
+registry = "https://github.com/UpliftGames/wally-index"
+realm = "shared"
+
+[dependencies]
+# SmartMotion is self-contained — no runtime dependencies.

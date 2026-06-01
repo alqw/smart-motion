@@ -1,0 +1,5 @@
+std = "roblox"
+
+# Bone.Transform / LocalTransparencyModifier writes are intentional.
+[lints]
+multiple_statements = "allow"
