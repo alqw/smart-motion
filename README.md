@@ -152,6 +152,8 @@ Repository layout:
 | `examples/server/SmartMotionRunner.server.luau` | Example: server HRP motion + warmup |
 | `examples/client/SmartMotionController.client.luau` | Example: client BoneDrive + input + warmup |
 | `plugin/SmartMotionBaker.server.luau` | Studio plugin: marker baker |
+| `install-plugin.luau` | `lune run install-plugin` local plugin installer |
+| `plugin.project.json` | Rojo project used to build the plugin file |
 | `docs/` | [TUTORIAL](docs/TUTORIAL.md) · [WORKFLOW](docs/WORKFLOW.md) · [REFERENCE](docs/REFERENCE.md) · [INDEX](docs/INDEX.md) |
 
 At runtime (after `wally install` + Rojo):
@@ -162,7 +164,7 @@ At runtime (after `wally install` + Rojo):
 | `ReplicatedStorage.SmartMotionToggle` | RemoteEvent | Client↔Server signal |
 | `ServerScriptService.*` | Script | Server HRP motion (translation) |
 | `StarterPlayer.StarterPlayerScripts.*` | LocalScript | Client BoneDrive (visual) + input |
-| `%LOCALAPPDATA%\Roblox\Plugins\SmartMotionBaker.rbxm` | LocalPlugin | Marker baker |
+| `%LOCALAPPDATA%\Roblox\Plugins\SmartMotionBaker.rbxmx` | LocalPlugin | Marker baker |
 
 ---
 
@@ -188,5 +190,5 @@ At runtime (after `wally install` + Rojo):
 - [Add a new animation](docs/WORKFLOW.md) — full step-by-step guide
 - [API reference + options](docs/REFERENCE.md) — all settings, methods, formats
 - [Troubleshooting](docs/REFERENCE.md#troubleshooting) — common bugs
-- [Plugin installation](plugin/INSTALL.md) — Studio Local Plugin
+- [Plugin installation](plugin/INSTALL.md) — one-command Studio Local Plugin
 - [All documentation](docs/INDEX.md)

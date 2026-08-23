@@ -1,0 +1,6 @@
+{
+  "name": "SmartMotionBaker",
+  "tree": {
+    "$path": "plugin/SmartMotionBaker.server.luau"
+  }
+}

@@ -152,6 +152,8 @@ bypass'ит network ownership — все клиенты получают CFrame 
 | `examples/server/SmartMotionRunner.server.luau` | Пример: server HRP motion + warmup |
 | `examples/client/SmartMotionController.client.luau` | Пример: client BoneDrive + ввод + warmup |
 | `plugin/SmartMotionBaker.server.luau` | Studio-плагин: бейкер маркеров |
+| `install-plugin.luau` | Установка локального плагина через `lune run install-plugin` |
+| `plugin.project.json` | Rojo-проект для сборки файла плагина |
 | `docs/` | [TUTORIAL](docs/TUTORIAL.ru.md) · [WORKFLOW](docs/WORKFLOW.ru.md) · [REFERENCE](docs/REFERENCE.ru.md) · [INDEX](docs/INDEX.ru.md) |
 
 В рантайме (после `wally install` + Rojo):
@@ -162,7 +164,7 @@ bypass'ит network ownership — все клиенты получают CFrame 
 | `ReplicatedStorage.SmartMotionToggle` | RemoteEvent | Client↔Server сигнал |
 | `ServerScriptService.*` | Script | Server HRP motion (translation) |
 | `StarterPlayer.StarterPlayerScripts.*` | LocalScript | Client BoneDrive (визуал) + ввод |
-| `%LOCALAPPDATA%\Roblox\Plugins\SmartMotionBaker.rbxm` | LocalPlugin | Бейкер маркеров |
+| `%LOCALAPPDATA%\Roblox\Plugins\SmartMotionBaker.rbxmx` | LocalPlugin | Бейкер маркеров |
 
 ---
 
@@ -188,5 +190,5 @@ bypass'ит network ownership — все клиенты получают CFrame 
 - [Добавить новую анимацию](docs/WORKFLOW.ru.md) — полный шаг-за-шагом гайд
 - [API reference + опции](docs/REFERENCE.ru.md) — все settings, методы, форматы
 - [Troubleshooting](docs/REFERENCE.ru.md#troubleshooting) — типичные баги
-- [Установка плагина](plugin/INSTALL.ru.md) — Studio Local Plugin
+- [Установка плагина](plugin/INSTALL.ru.md) — Studio Local Plugin одной командой
 - [Вся документация](docs/INDEX.ru.md)

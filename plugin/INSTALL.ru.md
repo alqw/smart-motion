@@ -6,6 +6,24 @@
 
 ## Установка
 
+Из корня репозитория:
+
+```powershell
+lune run install-plugin
+```
+
+Команда соберёт `plugin/SmartMotionBaker.server.luau` через Rojo и запишет:
+
+```text
+%LOCALAPPDATA%\Roblox\Plugins\SmartMotionBaker.rbxmx
+```
+
+Перезапусти Studio, либо выключи/включи плагин, если Studio уже открыта.
+
+## Ручная установка
+
+Используй это только если installer не запускается.
+
 ### 1. Открыть папку плагинов
 
 В Studio: **File → Advanced → Open Plugins Folder**.
@@ -19,7 +37,7 @@
 3. Открой Script, удали всё содержимое.
 4. Вставь код из [SmartMotionBaker.server.luau](./SmartMotionBaker.server.luau).
 5. **ПКМ по Script → "Save as Local Plugin…"**
-6. Имя файла: `SmartMotionBaker.rbxm`. Сохрани в открывшуюся папку плагинов.
+6. Имя файла: `SmartMotionBaker.rbxmx`. Сохрани в открывшуюся папку плагинов.
 7. Удали временный Script из ServerStorage — плагин уже установлен.
 
 ### 3. Перезапустить Studio
@@ -45,7 +63,11 @@
 
 ## Обновление плагина
 
-1. Открой `SmartMotionBaker.rbxm` напрямую в Studio (двойной клик в проводнике
+Запусти `lune run install-plugin` ещё раз из корня репозитория.
+
+Ручной запасной вариант:
+
+1. Открой `SmartMotionBaker.rbxmx` напрямую в Studio (двойной клик в проводнике
    → откроется в новой вкладке Studio).
 2. Замени содержимое Script на новую версию.
 3. **Ctrl+S** → плагин автоматически переподгрузится.
@@ -54,7 +76,7 @@
 
 ## Удаление
 
-Удали `SmartMotionBaker.rbxm` из папки плагинов. Перезапусти Studio.
+Удали `SmartMotionBaker.rbxmx` из папки плагинов. Перезапусти Studio.
 
 ## Где исходник плагина
 

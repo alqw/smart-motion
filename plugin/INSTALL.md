@@ -6,6 +6,24 @@ The plugin is a **local file** in Studio's plugins folder, not part of the proje
 
 ## Installation
 
+From the repository root:
+
+```powershell
+lune run install-plugin
+```
+
+This builds `plugin/SmartMotionBaker.server.luau` with Rojo and writes:
+
+```text
+%LOCALAPPDATA%\Roblox\Plugins\SmartMotionBaker.rbxmx
+```
+
+Restart Studio, or disable/enable the plugin if Studio is already open.
+
+## Manual installation
+
+Use this only if you cannot run the installer.
+
 ### 1. Open the plugins folder
 
 In Studio: **File → Advanced → Open Plugins Folder**.
@@ -19,7 +37,7 @@ On Windows this is usually `%LOCALAPPDATA%\Roblox\Plugins\`.
 3. Open the Script and delete everything in it.
 4. Paste the code from [SmartMotionBaker.server.luau](./SmartMotionBaker.server.luau).
 5. **Right-click the Script → "Save as Local Plugin…"**
-6. File name: `SmartMotionBaker.rbxm`. Save it into the plugins folder that opened.
+6. File name: `SmartMotionBaker.rbxmx`. Save it into the plugins folder that opened.
 7. Delete the temporary Script from ServerStorage — the plugin is now installed.
 
 ### 3. Restart Studio
@@ -45,7 +63,11 @@ See [WORKFLOW.md](../docs/WORKFLOW.md#step-3--bake-the-markers-only-if-you-need-
 
 ## Updating the plugin
 
-1. Open `SmartMotionBaker.rbxm` directly in Studio (double-click it in the file
+Run `lune run install-plugin` again from the repository root.
+
+Manual fallback:
+
+1. Open `SmartMotionBaker.rbxmx` directly in Studio (double-click it in the file
    explorer → it opens in a new Studio tab).
 2. Replace the Script's content with the new version.
 3. **Ctrl+S** → the plugin reloads automatically.
@@ -53,7 +75,7 @@ See [WORKFLOW.md](../docs/WORKFLOW.md#step-3--bake-the-markers-only-if-you-need-
 
 ## Removal
 
-Delete `SmartMotionBaker.rbxm` from the plugins folder. Restart Studio.
+Delete `SmartMotionBaker.rbxmx` from the plugins folder. Restart Studio.
 
 ## Where the plugin source lives
 

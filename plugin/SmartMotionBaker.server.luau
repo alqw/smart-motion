@@ -4,8 +4,9 @@
 -- Runtime tweaks (LockY, Power, RootBone, etc) live in SmartMotion settings,
 -- not here. This plugin only writes marker data into the sequence.
 --
--- To install: save this Script as a Local Plugin via Studio (right-click
--- Script → "Save as Local Plugin..."). See INSTALL.md for details.
+-- To install from the repo root, run:
+--   lune run install-plugin
+-- See INSTALL.md for details and manual fallback steps.
 -- ============================================================================
 
 local Selection = game:GetService("Selection")
@@ -13,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local ChangeHistoryService = game:GetService("ChangeHistoryService")
 
 local PREFIX = "SM;"
+local DEFAULT_PLUGIN_ICON = "rbxasset://textures/StudioSharedUI/scripts.png"
 
 local AUTO_CANDIDATES = {
 	"mixamorig:Hips", "Hips", "Root",
@@ -229,7 +231,7 @@ local toolbar = plugin:CreateToolbar("SmartMotion")
 local btn = toolbar:CreateButton(
 	"SmartMotion Baker",
 	"Bake HRP root motion markers into selected KeyframeSequence",
-	"rbxasset://textures/AnimationEditor/icon_animation.png"
+	DEFAULT_PLUGIN_ICON
 )
 
 local widget = plugin:CreateDockWidgetPluginGui(
