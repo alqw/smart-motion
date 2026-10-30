@@ -1,4 +1,6 @@
-# SmartMotion
+# SmartMotion 0.2.2 (local development)
+
+0.2.1 preserves the original trajectory root when a body mask disables its pose, so upper-body recoil is not stripped as horizontal root drift. 0.2.0 added per-playback tracks, JointMask, LayerWeight, portable MotionData, Both mode, priority-based bone layers and isolated cleanup. The local version has not been published to Wally. Build `dist/SmartMotion.rbxmx` from this repository. See README.ru.md for delivery integration.
 
 🌐 **English** · [Русский](README.ru.md)
 

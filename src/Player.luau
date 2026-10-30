@@ -9,19 +9,24 @@ local KeyframeSequenceProvider = game:GetService("KeyframeSequenceProvider")
 local RunService = game:GetService("RunService")
 
 local MarkerCodec = require(script.Parent.MarkerCodec)
+local BoneLayers = require(script.Parent.BoneLayers)
 local RigAdapter = require(script.Parent.RigAdapter)
+local Sampling = require(script.Parent.MotionSampling)
 
 type RawMarker = {
 	Time: number,
 	Offset: CFrame,
 }
 
-export type Mode = "Auto" | "InPlace" | "RootMotion" | "BoneDrive"
+export type Mode = "Auto" | "InPlace" | "RootMotion" | "BoneDrive" | "Both"
 export type Step = "Heartbeat" | "RenderStepped" | "Stepped"
 
 export type RotationMode = "PerFrame" | "Smooth" | "None"
 
 export type Settings = {
+	JointMask: { [string]: boolean }?,
+	LayerWeight: number?,
+	MotionData: any?,
 	Mode: Mode?,
 	Power: number?,
 	Looped: boolean?,
@@ -41,6 +46,7 @@ export type Settings = {
 	--   Default "mixamorig:Hips" for Mixamo. Set to "" to fully drive all bones.
 }
 
+local RootOwners = {}
 local Player = {}
 Player.__index = Player
 
@@ -140,23 +146,9 @@ function Player.getRootBoneEndDelta(animationId: string, rootBoneName: string?):
 		* (last - last.Position)
 end
 
-local TrackCache: { [Animator]: { [string]: AnimationTrack } } = {}
-
+-- Tracks belong to a playback instance; cached tracks share time, speed and stop state.
 local function loadTrack(animator: Animator, anim: Animation): AnimationTrack
-	local bucket = TrackCache[animator]
-	if not bucket then
-		bucket = {}
-		TrackCache[animator] = bucket
-		animator.AncestryChanged:Connect(function(_, parent)
-			if parent == nil then TrackCache[animator] = nil end
-		end)
-	end
-	local id = anim.AnimationId
-	local cached = bucket[id]
-	if cached and cached.Parent then return cached end
-	local track = animator:LoadAnimation(anim)
-	bucket[id] = track
-	return track
+    return animator:LoadAnimation(anim)
 end
 
 local function getStepSignal(step: Step?): RBXScriptSignal
@@ -167,10 +159,24 @@ end
 
 function Player.new(adornee: Instance, anim: Animation, settings: Settings?)
 	settings = settings or {}
+	if settings.MotionData then
+		-- Retain the pre-versioned local API; exported sidecars use strict v1.
+		if settings.MotionData.version==nil then
+			settings=table.clone(settings);local data=table.clone(settings.MotionData)
+			data.version=1;data.joint_mask=table.clone(data.joint_mask or{})
+			for name in data.bones or{}do if data.joint_mask[name]==nil then data.joint_mask[name]=true end end
+			settings.MotionData=data
+		end
+		local routes={RootMotion='ROOT_MOTION',BoneDrive='BONE_DRIVE',Both='BOTH'}
+		Sampling.Validate(settings.MotionData,routes[settings.Mode])
+	end
 
 	local rig = RigAdapter.fromAdornee(adornee)
 	local track = loadTrack(rig.Animator, anim)
-	local markers = Player.loadMarkers(anim.AnimationId)
+	local markers = {}
+    if settings.MotionData then
+        for _,m in settings.MotionData.markers or {} do table.insert(markers,{Time=m.time,Offset=CFrame.new(table.unpack(m.offset))}) end
+    else markers=Player.loadMarkers(anim.AnimationId) end
 
 	local self = setmetatable({
 		Adornee = adornee,
@@ -183,6 +189,9 @@ function Player.new(adornee: Instance, anim: Animation, settings: Settings?)
 		IsPlaying = false,
 		_stopFlag = false,
 		_connections = {} :: { RBXScriptConnection },
+        _cleanups = {},
+        _speed = 1,
+        _resumeSpeed = 1,
 		_finished = Instance.new("BindableEvent"),
 	}, Player)
 
@@ -193,7 +202,7 @@ function Player.new(adornee: Instance, anim: Animation, settings: Settings?)
 	return self
 end
 
-function Player:_resolveMode(): "InPlace" | "RootMotion" | "BoneDrive"
+function Player:_resolveMode(): "InPlace" | "RootMotion" | "BoneDrive" | "Both"
 	local mode = self.Settings.Mode or "Auto"
 	if mode == "Auto" then return if self.HasRootMotion then "RootMotion" else "InPlace" end
 	if mode == "RootMotion" and not self.HasRootMotion then
@@ -319,122 +328,43 @@ function Player:_offsetAt(t: number): CFrame
 	local scale = self.Settings.RotationScale
 	if scale ~= nil and scale ~= 1 then rot = CFrame.new():Lerp(rot, scale) end
 
-	return CFrame.new(pos) * rot
+	local scale=self.Rig.Model and self.Rig.Model:GetScale()or 1
+	return Sampling.RootOffset(self.Settings.MotionData,CFrame.new(pos)*rot,scale)
 end
 
 function Player:_startBoneDriveLoop()
-	-- Drives EVERY animated bone in the rig manually from KeyframeSequence pose
-	-- data each frame. Use when animator doesn't properly animate bones (common
-	-- for skinned-mesh Mixamo rigs in Studio). Guarantees visual matches the
-	-- Animation Editor preview.
-	--
-	-- ROOT BONE EXTRACTION: if Settings.RootBone is set (default "mixamorig:Hips"),
-	-- that bone is left at identity Transform. Its motion is assumed to be handled
-	-- by HRP RootMotion separately. This avoids double-counting where bone +
-	-- HRP both contribute the same translation.
-	local rootBoneName = self.Settings.RootBone
-	if rootBoneName == nil then rootBoneName = "mixamorig:Hips" end
-
-	local boneData = loadAllBonePoses(self.Animation.AnimationId)
-	local boneInstances: { [string]: Bone } = {}
-	for name, _ in pairs(boneData) do
-		if name ~= rootBoneName then
-			local b = self.Rig.Adornee:FindFirstChild(name, true)
-			if b and b:IsA("Bone") then boneInstances[name] = b end
-		end
-	end
-
-	-- Root bone gets ROTATION ONLY (translation is handled by HRP root motion
-	-- to avoid double-counting). If root bone isn't found, no special handling.
-	local rootBoneInst = rootBoneName ~= "" and self.Rig.Adornee:FindFirstChild(rootBoneName, true)
-		or nil
-	if rootBoneInst and not rootBoneInst:IsA("Bone") then rootBoneInst = nil end
-
-	local count = 0
-	for _ in pairs(boneInstances) do
-		count += 1
-	end
-
-	-- Compute duration from pose data (don't rely on track — animator may not
-	-- progress it for broken skinned-mesh rigs).
-	local duration = 0
-	for _, poses in pairs(boneData) do
-		if #poses > 0 and poses[#poses].time > duration then duration = poses[#poses].time end
-	end
-
-	print(
-		string.format(
-			"[SmartMotion BoneDrive] driving %d bones (root '%s' excluded), duration %.3fs for %s",
-			count,
-			rootBoneName ~= "" and rootBoneName or "<none>",
-			duration,
-			self.Animation.AnimationId
-		)
-	)
-
-	local elapsed = 0
-	local looped = self.Track.Looped or self.Settings.Looped
-
-	local conn: RBXScriptConnection? = nil
-	local function cleanup()
-		if conn then
-			conn:Disconnect()
-			conn = nil
-		end
-		-- Reset all driven bones to rest
-		for _, bone in pairs(boneInstances) do
-			bone.Transform = CFrame.new()
-		end
-		if rootBoneInst then rootBoneInst.Transform = CFrame.new() end
-	end
-
-	local function applyAt(t: number)
-		for name, bone in pairs(boneInstances) do
-			bone.Transform = interpolatePose(boneData[name], t)
-		end
-		-- Root bone: rotation only (no translation — HRP handles that)
-		if rootBoneInst and boneData[rootBoneName] then
-			local pose = interpolatePose(boneData[rootBoneName], t)
-			rootBoneInst.Transform = pose - pose.Position
-		end
-	end
-
-	conn = getStepSignal(self.Settings.UpdateStep):Connect(function(dt)
-		if self._stopFlag or not self.IsPlaying then
-			cleanup()
-			return
-		end
-		if not self.Rig.Adornee:IsDescendantOf(game) then
-			cleanup()
-			return
-		end
-
-		elapsed += dt * (self.Track.Speed ~= 0 and self.Track.Speed or 1)
-
-		local t = elapsed
-		if duration > 0 and t > duration then
-			if looped then
-				t = t % duration
-				elapsed = t
-			else
-				applyAt(duration)
-				cleanup()
-				self.IsPlaying = false
-				self._stopFlag = true
-				self._finished:Fire()
-				return
-			end
-		end
-
-		applyAt(t)
-	end)
-	table.insert(self._connections, conn)
+    local data={};local duration=0
+    if self.Settings.MotionData then
+        duration=self.Settings.MotionData.duration or 0
+        for name,keys in self.Settings.MotionData.bones or {} do
+            if self.Settings.MotionData.joint_mask[name]~=true then continue end
+            data[name]={}
+            for _,key in keys do table.insert(data[name],{time=key.time,cframe=CFrame.new(table.unpack(key.cframe))}) end
+        end
+    else data=loadAllBonePoses(self.Animation.AnimationId) end
+    assert(next(data),'BoneDrive needs accessible pose data; include MotionData in the export')
+    local root=self.Settings.RootBone
+    -- The prepared MotionData already separates root and pose movement.
+    if not self.Settings.MotionData and root==nil then root='mixamorig:Hips' end
+    for name,keys in data do
+        if root and root~=''and name==root and not self.Settings.MotionData then
+            local copy={};for _,key in keys do table.insert(copy,{time=key.time,cframe=key.cframe.Rotation}) end;data[name]=copy
+        end
+        for _,key in keys do duration=math.max(duration,key.time) end
+    end
+    local remove=BoneLayers.Add(self,data,duration,function()
+        if self.IsPlaying then self:Stop(0) end
+    end)
+    self._layerRemove=remove
+    table.insert(self._cleanups,remove)
 end
 
 function Player:_startMotionLoop()
 	if #self.Markers == 0 then return end
 	local rig = self.Rig
 	local settings = self.Settings
+    assert(not RootOwners[rig.Adornee]or RootOwners[rig.Adornee]==self,"Only one layer may control root motion")
+    RootOwners[rig.Adornee]=self
 
 	local baselineCF = rig:GetRoot()
 	local lastTime = 0
@@ -461,11 +391,14 @@ function Player:_startMotionLoop()
 			conn:Disconnect()
 			conn = nil
 		end
-		if prevAnchored ~= nil then rig:SetAnchored(prevAnchored) end
-		if prevWalkSpeed ~= nil and rig.Humanoid then rig.Humanoid.WalkSpeed = prevWalkSpeed end
+		if RootOwners[rig.Adornee]==self then RootOwners[rig.Adornee]=nil end
+        if prevAnchored ~= nil then rig:SetAnchored(prevAnchored);prevAnchored=nil end
+		if prevWalkSpeed ~= nil and rig.Humanoid then rig.Humanoid.WalkSpeed = prevWalkSpeed;prevWalkSpeed=nil end
 	end
 
-	conn = getStepSignal(settings.UpdateStep):Connect(function(dt)
+	table.insert(self._cleanups,cleanup)
+	conn = getStepSignal(settings.UpdateStep):Connect(function(dt,stepDelta)
+		dt=stepDelta or dt -- Stepped also supplies absolute elapsed time first.
 		if self._stopFlag or not self.IsPlaying then
 			cleanup()
 			return
@@ -478,11 +411,12 @@ function Player:_startMotionLoop()
 		-- Use track.TimePosition if it's progressing; fallback to manual counter
 		-- (BoneDrive mode doesn't play the track, so TimePosition stays at 0).
 		local trackT = self.Track.TimePosition
+        if self:_resolveMode()=="Both" then trackT=self._boneElapsed or 0 end
 		local t
-		if trackT > 0 or self.Track.IsPlaying then
+		if trackT > 0 or self.Track.IsPlaying or self:_resolveMode()=="Both" then
 			t = trackT
 		else
-			manualElapsed += dt
+			manualElapsed += dt * self._speed
 			t = manualElapsed
 		end
 
@@ -490,7 +424,7 @@ function Player:_startMotionLoop()
 			t = duration -- clamp
 		end
 
-		if t + 0.05 < lastTime then baselineCF = baselineCF * self:_offsetAt(lastTime) end
+		if t + 0.05 < lastTime then baselineCF = baselineCF * self:_offsetAt(duration) end
 		lastTime = t
 
 		rig:Move(baselineCF * self:_offsetAt(t))
@@ -500,61 +434,72 @@ end
 
 function Player:Play(speed: number?, yield: boolean?)
 	if self.IsPlaying then
-		if speed then self.Track:AdjustSpeed(speed) end
+		if speed then self:AdjustSpeed(speed) end
 		return
 	end
 
 	self.IsPlaying = true
 	self._stopFlag = false
+    self._boneElapsed=0;self:AdjustSpeed(speed or 1)
 	local mode = self:_resolveMode()
 
+    local ok,err=pcall(function()
 	-- For BoneDrive, don't even play the animator track — we're driving bones
 	-- ourselves and animator might fight us by zeroing Bone.Transform each frame.
-	if mode ~= "BoneDrive" then
+	if mode ~= "BoneDrive" and mode ~= "Both" then
 		self.Track:Play(self.Settings.FadeIn or 0.1)
-		if speed then self.Track:AdjustSpeed(speed) end
+		if speed then self:AdjustSpeed(speed) end
 	end
 
 	if mode == "RootMotion" then
 		self:_startMotionLoop()
-	elseif mode == "BoneDrive" then
+	elseif mode == "BoneDrive" or mode == "Both" then
 		self:_startBoneDriveLoop()
+        if mode=="Both" then self:_startMotionLoop() end
 		-- Don't auto-start HRP motion. Caller decides where to run HRP motion
 		-- (typically server-side) vs BoneDrive (must be client-side because
 		-- Bone.Transform changes don't replicate from server to clients).
 	end
 
-	if mode ~= "BoneDrive" then
+	if mode ~= "BoneDrive" and mode ~= "Both" then
 		local stoppedConn: RBXScriptConnection? = nil
 		stoppedConn = self.Track.Stopped:Connect(function()
-			if stoppedConn then stoppedConn:Disconnect() end
-			self.IsPlaying = false
-			self._stopFlag = true
-			self._finished:Fire()
+            if self.IsPlaying then self:Stop(0) end
 		end)
 		table.insert(self._connections, stoppedConn)
 	end
+
+    end)
+    if not ok then self:Stop(0);error(err) end
 
 	if yield then self.Finished:Wait() end
 end
 
 function Player:Stop(fadeOut: number?)
-	if not self.IsPlaying then return end
-	self._stopFlag = true
-	self.IsPlaying = false
-	self.Track:Stop(fadeOut or self.Settings.FadeOut or 0.1)
+    if not self.IsPlaying then return end
+    self._stopFlag=true;self.IsPlaying=false
+    for _,cleanup in self._cleanups do cleanup(fadeOut or self.Settings.FadeOut or .1) end;table.clear(self._cleanups)
+    for _,connection in self._connections do connection:Disconnect() end;table.clear(self._connections)
+    self.Track:Stop(fadeOut or self.Settings.FadeOut or .1)
+    self._finished:Fire()
 end
-
-function Player:Pause() self.Track:AdjustSpeed(0) end
-function Player:Resume() self.Track:AdjustSpeed(1) end
-function Player:AdjustSpeed(s: number) self.Track:AdjustSpeed(s) end
+function Player:Pause()
+    self._resumeSpeed=self._speed;self:AdjustSpeed(0)
+end
+function Player:Resume() self:AdjustSpeed(self._resumeSpeed or 1) end
+function Player:AdjustSpeed(speed: number)
+    assert(speed>=0,'Speed must be non-negative');self._speed=speed;self.Track:AdjustSpeed(speed)
+end
 
 function Player:Destroy()
 	self:Stop(0)
+    if self._layerRemove then self._layerRemove(0);self._layerRemove=nil end
+    for _,cleanup in self._cleanups do cleanup() end;table.clear(self._cleanups)
 	for _, c in ipairs(self._connections) do
 		if c and typeof(c) == "RBXScriptConnection" then c:Disconnect() end
 	end
 	self._connections = {}
+	self.Track:Destroy()
 	self._finished:Destroy()
 end
 

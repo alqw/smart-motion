@@ -24,6 +24,8 @@ local MarkerCodec = require(script.MarkerCodec)
 
 local SmartMotion = {}
 
+SmartMotion.Baker = require(script.Baker)
+SmartMotion.Sampling = require(script.MotionSampling)
 SmartMotion.MarkerCodec = MarkerCodec
 SmartMotion.RigAdapter = RigAdapter
 

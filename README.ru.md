@@ -1,4 +1,11 @@
-# SmartMotion
+# SmartMotion 0.2.0 (локальная версия)
+
+**Новое в 0.2.0:** независимые AnimationTrack для каждого проигрывателя, JointMask, LayerWeight, локальный MotionData вместо обязательного чтения KeyframeSequence из облака, Mode Both, общая запись BoneDrive-слоёв по приоритету и корректные Pause/Stop/Destroy. Остановка слоя освобождает его кости, сохраняя другие слои. FadeOut поддерживает мягкое освобождение. Корневым движением одновременно управляет один слой. SmartMotion.Baker.Prepare создаёт производную последовательность и данные без изменения исходника.
+
+Сборка локальной библиотеки: `rojo build default.project.json -o dist/SmartMotion.rbxmx`. Версия 0.2.0 пока не публиковалась в Wally: используйте локальные исходники или собранную библиотеку. Уже подключённый пакет 0.1.0 сам не обновляется.
+
+Для каталога Character Workshop задайте Mode (InPlace, RootMotion, BoneDrive, Both), MotionData из sidecar JSON, JointMask из joint_mask, Priority через Enum.AnimationPriority и Loop по записи клипа. Both подходит для локального preview/viewmodel; для сетевого NPC разделяйте серверный root motion и клиентский BoneDrive. Игровой контроллер автоматически не устанавливается.
+
 
 🌐 [English](README.md) · **Русский**
 
@@ -192,3 +199,5 @@ bypass'ит network ownership — все клиенты получают CFrame 
 - [Troubleshooting](docs/REFERENCE.ru.md#troubleshooting) — типичные баги
 - [Установка плагина](plugin/INSTALL.ru.md) — Studio Local Plugin одной командой
 - [Вся документация](docs/INDEX.ru.md)
+
+Локальная версия 0.2.2: валидируемые MotionData, общий MotionSampling для runtime/тестера, масштаб Model и bind basis физического корня; сохранена совместимость с прежними невёрсионированными данными. Изменения не опубликованы в Wally. Studio 2.8.0 использует библиотеку внутри Animation Test; отчёты washer включают native/sidecar, Both и два клиента.

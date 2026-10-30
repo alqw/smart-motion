@@ -1,6 +1,6 @@
 [package]
 name = "alqw/smartmotion"
-version = "0.1.0"
+version = "0.2.2"
 description = "Root motion + bone-driven animation for skinned-mesh (Mixamo) rigs in Roblox"
 authors = ["alqw"]
 license = "MIT"
